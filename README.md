@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-green"></a>
 </p>
 
-Claude Code as a personal assistant for everyday life, not for coding. You chat with it on Telegram; it runs on your own computer, on your Claude subscription, keeps its memory in plain markdown notes that stay with you, and never sends, buys or pays without your Yes.
+Claude Code as a personal assistant for everyday life. You chat with it on Telegram; it runs on your own computer, on your Claude subscription, keeps its memory in plain markdown notes that stay with you, and never sends, buys or pays without your Yes.
 
 <p align="center">
   <img alt="A chat with the assistant on Telegram: it remembers when the car insurance is due, drafts an email asking for a quote and waits for Send" src="docs/assets/chat-mockup.svg" width="420">
