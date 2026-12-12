@@ -15,7 +15,7 @@
 Claude Code as a personal assistant for everyday life. You chat with it on Telegram; it runs on your own computer, on your Claude subscription, keeps its memory in plain markdown notes that stay with you, and never sends, buys or pays without your Yes.
 
 <p align="center">
-  <img alt="A real chat with the assistant on Telegram, with made-up notes: it says when the car insurance renews and what it costs, then sets a reminder for Friday" src="docs/assets/chat-example.png" width="420">
+  <img alt="A real chat with the assistant on Telegram, with made-up notes: a voice note asks when the car insurance is due, it answers with the date and the price, then sets a reminder for Friday" src="docs/assets/chat-example.png" width="420">
 </p>
 
 ## Why homebrain
