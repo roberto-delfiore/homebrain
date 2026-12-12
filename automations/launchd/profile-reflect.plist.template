@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  LaunchAgent for the reflection heartbeat of a family profile (automations/reflect.py, profile option), every hour
+  at minute __MINUTE__ (each profile gets another minute, so they do not all start together). The script decides
+  whether to think, most hours it exits without a model call. add-profile.sh fills in the placeholders.
+  Umask 63 is 077 in octal.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>__LABEL__</string>
+  <key>Umask</key>
+  <integer>63</integer>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>-I</string>
+    <string>__REPO__/automations/reflect.py</string>
+    <string>--profile</string>
+    <string>__PROFILE__</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>__REPO__</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>__PATH__</string>
+    <key>LANG</key>
+    <string>en_US.UTF-8</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Minute</key>
+    <integer>__MINUTE__</integer>
+  </dict>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>__LOGDIR__/reflect.__PROFILE__.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>__LOGDIR__/reflect.__PROFILE__.err.log</string>
+</dict>
+</plist>

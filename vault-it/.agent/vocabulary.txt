@@ -1,0 +1,1 @@
+# Un nome o una parola per riga. Vengono dati a whisper come suggerimento di ortografia per i tuoi vocali.

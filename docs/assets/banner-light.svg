@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-labelledby="t d">
+  <title id="t">homebrain</title>
+  <desc id="d">A small house-shaped speech bubble with two eyes, next to the name homebrain.</desc>
+  <rect width="1200" height="300" rx="16" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="1199" height="299" rx="16" fill="none" stroke="#d0d7de"/>
+  <g transform="translate(72 62) scale(2.75)">
+<path d="M10 28 L32 9 L54 28 V46 a5 5 0 0 1-5 5 H27 L17 58 V51 H15 a5 5 0 0 1-5-5 Z" fill="#17202e" stroke="#17202e" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="25" cy="35" r="3.6" fill="#60a5fa"/><circle cx="39" cy="35" r="3.6" fill="#60a5fa"/>
+  </g>
+  <text x="290" y="148" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="72" font-weight="700" letter-spacing="-1" fill="#17202e">homebrain</text>
+  <text x="293" y="196" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="#57606a">A family assistant on Telegram that remembers,</text>
+  <text x="293" y="230" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="26" fill="#57606a">running on your own computer with Claude Code.</text>
+</svg>

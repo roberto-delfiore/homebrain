@@ -1,0 +1,3 @@
+# The public key that signs homebrain releases (OpenSSH allowed_signers format). A new key reaches installs only
+# inside an update signed with the current one. Steps: docs/release.md.
+homebrain-release ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKvvj2W4NSz1GSGn9e0obwz12pVphGrB0iJXV4JxjnEp homebrain-release

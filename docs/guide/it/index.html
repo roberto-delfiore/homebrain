@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homebrain: la guida passo passo</title>
+<meta name="description" content="Installa homebrain, un assistente personale su Telegram, passo passo. Per chi non ha mai usato un terminale.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../en/">
+<link rel="stylesheet" href="../style.css">
+<script>(function(){var r=document.documentElement,o;try{o=localStorage.getItem("homebrain-os")}catch(e){}if(!o){var u=navigator.userAgent;o=/Macintosh|Mac OS X/.test(u)&&!/iPhone|iPad/.test(u)?"mac":/Linux|X11/.test(u)&&!/Android/.test(u)?"linux":"win"}r.className+=" js";r.setAttribute("data-os",o)})();</script>
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="./"><img src="../../assets/logo.svg" alt=""><span>homebrain</span></a>
+  <nav class="langs" aria-label="Lingua">
+    <a href="../en/" hreflang="en" lang="en">English</a>
+    <a href="./" hreflang="it" lang="it" aria-current="page">Italiano</a>
+  </nav>
+</div></header>
+
+<main>
+<h1>Il tuo assistente su Telegram, passo passo</h1>
+<p class="lead">Un assistente personale con cui chatti su Telegram, come con un amico. Ricorda quello che gli dici, ti fa promemoria, legge foto e documenti. Per installarlo bastano 15 minuti, anche se non hai mai usato un terminale.</p>
+
+<nav class="toc" aria-label="Indice">
+  <ol>
+    <li><a href="#need">Cosa ti serve</a></li>
+    <li><a href="#terminal">Apri il terminale</a></li>
+    <li><a href="#command">Incolla il comando</a></li>
+    <li><a href="#installer">Rispondi alle domande</a></li>
+    <li><a href="#first-chat">La prima chat</a></li>
+  </ol>
+  <p>Dopo: <a href="#extras">cose in più</a> · <a href="#everyday">uso di tutti i giorni</a> · <a href="#trouble">se qualcosa non va</a></p>
+</nav>
+
+<div class="os-tabs" role="tablist" aria-label="Il tuo computer">
+  <button type="button" role="tab" data-os="win">Windows</button>
+  <button type="button" role="tab" data-os="mac">Mac</button>
+  <button type="button" role="tab" data-os="linux">Linux</button>
+</div>
+<p class="note">Scegli qui sopra il tuo computer: la guida ti mostra solo i passi che servono a te.</p>
+
+<!-- ============================================================ -->
+<h2 id="need"><span class="num">1</span>Cosa ti serve</h2>
+<ul class="steps">
+  <li>Un computer di casa che resta <strong>acceso, collegato alla corrente e a internet</strong>. L'assistente vive lì: se il computer è spento o senza connessione, non risponde.</li>
+  <li>Un abbonamento <a href="https://claude.com/pricing">Claude Pro o Max</a>. Quello gratuito non basta.</li>
+  <li>Telegram sul telefono.</li>
+</ul>
+<p>Basta Claude Pro, circa 20 $ al mese: homebrain è fatto per consumare poco, così l'abbonamento base basta per l'uso di tutti i giorni. homebrain è gratis, e il resto lo installa da solo il programma di installazione.</p>
+<p><strong>Privacy:</strong> l'assistente gira sul tuo computer e le sue note restano lì. Su Claude puoi anche impedire che le tue chat servano ad addestrare i modelli: nelle <a href="https://claude.ai/settings/data-privacy-controls">impostazioni privacy di Claude</a> spegni <q>Model Improvement</q>.</p>
+<p class="note">Funziona su Mac. Su Windows e Linux è ancora nuovo: se trovi un problema, <a href="#help">dimmelo</a>.</p>
+
+<!-- ============================================================ -->
+<h2 id="terminal"><span class="num">2</span>Apri il terminale</h2>
+<p>Il terminale è una finestra dove si scrive invece di cliccare. Ti serve solo adesso, una volta.</p>
+
+<div class="os os-win">
+  <p class="os-name">Windows</p>
+  <ol class="steps">
+    <li>Premi il tasto <kbd>Windows</kbd> sulla tastiera.</li>
+    <li>Scrivi <code>powershell</code> e premi <kbd>Invio</kbd>.</li>
+  </ol>
+  <div class="see" data-label="Vedrai">Una finestra scura con una riga che finisce con <code>&gt;</code>.</div>
+</div>
+
+<div class="os os-mac">
+  <p class="os-name">Mac</p>
+  <ol class="steps">
+    <li>Premi insieme <kbd>Command</kbd> e <kbd>Spazio</kbd>.</li>
+    <li>Scrivi <code>terminale</code> e premi <kbd>Invio</kbd>.</li>
+  </ol>
+  <div class="see" data-label="Vedrai">Una finestra con una riga che finisce con <code>%</code>.</div>
+</div>
+
+<div class="os os-linux">
+  <p class="os-name">Linux</p>
+  <ol class="steps">
+    <li>Premi insieme <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd>.</li>
+  </ol>
+  <div class="see" data-label="Vedrai">Una finestra con una riga che finisce con <code>$</code>.</div>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="command"><span class="num">3</span>Incolla il comando</h2>
+
+<div class="os os-win">
+  <p class="os-name">Windows</p>
+  <ol class="steps">
+    <li>Clicca <q>Copia</q>:</li>
+  </ol>
+  <div class="cmd"><pre><code>irm https://raw.githubusercontent.com/roberto-delfiore/homebrain/main/scripts/get.ps1 | iex</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  <ol class="steps" start="2">
+    <li>Clicca dentro PowerShell e premi <kbd>Ctrl</kbd> + <kbd>V</kbd>.</li>
+    <li>Premi <kbd>Invio</kbd>.</li>
+  </ol>
+</div>
+
+<div class="os os-mac">
+  <p class="os-name">Mac</p>
+  <ol class="steps">
+    <li>Clicca <q>Copia</q>:</li>
+  </ol>
+  <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/roberto-delfiore/homebrain/main/scripts/get.sh | bash</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  <ol class="steps" start="2">
+    <li>Clicca dentro il Terminale e premi <kbd>Command</kbd> + <kbd>V</kbd>.</li>
+    <li>Premi <kbd>Invio</kbd>.</li>
+  </ol>
+</div>
+
+<div class="os os-linux">
+  <p class="os-name">Linux</p>
+  <ol class="steps">
+    <li>Clicca <q>Copia</q>:</li>
+  </ol>
+  <div class="cmd"><pre><code>curl -fsSL https://raw.githubusercontent.com/roberto-delfiore/homebrain/main/scripts/get.sh | bash</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  <ol class="steps" start="2">
+    <li>Clicca dentro il terminale e premi <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd>.</li>
+    <li>Premi <kbd>Invio</kbd>.</li>
+  </ol>
+</div>
+
+<p>Partono tante righe di testo: è normale. Lascia la finestra aperta fino alla fine.</p>
+<details>
+  <summary>È sicuro?</summary>
+  <p>Il comando scarica homebrain dalla sua pagina pubblica su GitHub, dove chiunque può leggere cosa fa. Non ti chiede mai la password di Claude: l'accesso lo fai sul sito ufficiale di Claude.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="installer"><span class="num">4</span>Rispondi alle domande</h2>
+<div class="note">
+  <p><strong>La regola d'oro: quasi sempre basta premere <kbd>Invio</kbd>.</strong></p>
+  <p>Invio accetta la scelta consigliata. Le cose facoltative puoi aggiungerle anche più avanti. Ti devi fermare davvero solo nei 3 momenti qui sotto.</p>
+</div>
+
+<h3 id="s-claude">Momento 1: accedi a Claude</h3>
+<p>Si apre Claude Code, il programma di Claude. Parla inglese, ma ti basta seguire questi passi:</p>
+<ol class="steps">
+  <li>Premi <kbd>Invio</kbd> finché ti chiede come accedere. Scegli <q>Claude account with subscription</q> e premi <kbd>Invio</kbd>.</li>
+  <li>Si apre il browser: accedi con il tuo account Claude e clicca <q>Authorize</q>.</li>
+  <li>Torna al terminale e premi <kbd>Invio</kbd> alle schermate che seguono (se chiede se ti fidi della cartella: <q>Yes</q>).</li>
+  <li>Quando vedi un riquadro dove scrivere, scrivi <code>/exit</code> e premi <kbd>Invio</kbd>.</li>
+</ol>
+<p>Se avevi già Claude Code, questo momento non c'è.</p>
+
+<h3 id="s-bot">Momento 2: crea il tuo bot su Telegram</h3>
+<p>L'assistente ti scrive da un bot Telegram tutto tuo. Quando il terminale chiede <q>Token del bot</q>, prendi il telefono:</p>
+<ol class="steps">
+  <li>In Telegram cerca <code>BotFather</code> (quello con la spunta blu) e tocca <q>Avvia</q>.</li>
+  <li>Manda <code>/newbot</code>.</li>
+  <li>Ti chiede un nome: scrivi quello che vuoi, per esempio <code>Il mio assistente</code>.</li>
+  <li>Ti chiede uno username che finisca con <code>bot</code>, per esempio <code>anna_casa_bot</code>. Se è già preso, provane un altro.</li>
+  <li>BotFather ti risponde con un codice lungo, tipo <code>123456789:AAE...</code>. È la chiave del tuo bot. Toccalo per copiarlo.</li>
+</ol>
+<p>Ora porta quel codice sul computer. Il modo più facile: apri Telegram anche sul computer (<a href="https://web.telegram.org">web.telegram.org</a>) e copialo da lì. Incollalo nel terminale e premi <kbd>Invio</kbd>.</p>
+<p class="note">Mentre incolli non compare niente sullo schermo. È fatto apposta: incolla una volta sola e premi <kbd>Invio</kbd>.</p>
+<p class="warn">Non dare questa chiave a nessuno: chi ce l'ha comanda il tuo bot.</p>
+
+<h3 id="s-code">Momento 3: il codice di 6 cifre</h3>
+<p>Il terminale ti mostra un codice di 6 cifre. Serve a far sapere al bot che sei tu il padrone. Entro 3 minuti:</p>
+<ol class="steps">
+  <li>In Telegram cerca il tuo bot (lo username di prima) e tocca <q>Avvia</q>.</li>
+  <li>Mandagli il codice di 6 cifre.</li>
+</ol>
+<p>Da adesso il bot risponde solo a te.</p>
+
+<h3 id="s-chrome">Se si apre Chrome</h3>
+<p>L'installazione ti propone l'estensione Claude per Chrome: serve all'assistente per cercare sui siti e compilare moduli per te (prima di inviare o comprare ti chiede sempre il permesso). Clicca <q>Aggiungi a Chrome</q>, accedi all'estensione con il tuo account Claude, poi torna al terminale e premi <kbd>Invio</kbd>. Se non ti interessa, torna al terminale e premi <kbd>Invio</kbd>.</p>
+
+<h3 id="s-awake">E poi: computer sempre sveglio</h3>
+<p>Verso la fine, su Mac e Windows, l'installazione chiede se può tenere sveglio il computer quando è collegato alla corrente (su Linux non lo chiede: vedi <a href="#t-sleep">Il computer va in stop</a>). Scrivi <kbd>s</kbd> e premi <kbd>Invio</kbd>. Se il computer va in stop, l'assistente non risponde finché non lo risvegli.</p>
+<p>Sui portatili: lascia il coperchio aperto e il cavo attaccato.</p>
+
+<h3 id="s-end">La fine</h3>
+<div class="see" data-label="Vedrai">La parola <code>Fatto.</code> nel terminale, e un messaggio di prova del bot sul telefono.</div>
+<p>Ora puoi chiudere il terminale. L'assistente continua a funzionare e riparte da solo quando riaccendi il computer.</p>
+
+<!-- ============================================================ -->
+<h2 id="first-chat"><span class="num">5</span>La prima chat</h2>
+<p>Apri il tuo bot su Telegram e scrivi <code>ciao</code>. L'assistente si presenta, ti chiede come chiamarti e sceglie con te il suo nome. La prima risposta può metterci un minuto.</p>
+<p>Poi chiedigli quello che vuoi, per esempio:</p>
+<ul class="steps">
+  <li><q>Ricordami venerdì alle 9 di chiamare l'idraulico.</q></li>
+  <li><q>Segnati che l'assicurazione dell'auto scade il 15 marzo.</q></li>
+  <li><q>Stampami il biglietto del treno che mi è arrivato per mail.</q> (con una stampante collegata al computer)</li>
+  <li>Una foto di uno scontrino: la legge e la archivia.</li>
+</ul>
+<p class="warn">Non mandare in chat password, codici della banca o documenti d'identità: le chat con i bot non sono protette come quelle tra persone.</p>
+
+<!-- ============================================================ -->
+<h2 id="extras">Cose in più, quando vuoi</h2>
+<p>Durante l'installazione le hai saltate con <kbd>Invio</kbd>? Nessun problema. Per aggiungerle, incolla di nuovo il comando del <a href="#command">passo 3</a>: ricorda le risposte già date e ti richiede solo queste.</p>
+
+<details id="x-voice">
+  <summary>Messaggi vocali</summary>
+  <p>L'assistente capisce i tuoi vocali e ti risponde a voce. L'audio resta sul tuo computer. Rispondi <kbd>s</kbd> alle domande sulla trascrizione e sulla voce: scarica qualche programma (circa 300 MB in tutto). Sul Mac serve <a href="https://brew.sh">Homebrew</a>; se manca, l'installazione te lo dice. La voce dell'assistente la scegli poi in chat, o in qualsiasi momento con <code>/voice</code>.</p>
+</details>
+
+<details id="x-google">
+  <summary>Gmail, Google Calendar, Google Drive</summary>
+  <p>L'assistente legge mail, calendario e documenti, e prepara bozze di mail. Una mail parte solo quando premi <q>Invia</q> nella chat.</p>
+  <p>Vai su <a href="https://claude.ai/customize/connectors">claude.ai/customize/connectors</a>, clicca <q>Connetti</q> accanto a Gmail, Calendar o Drive e consenti l'accesso. Non serve rifare l'installazione.</p>
+</details>
+
+<details id="x-mailwatch">
+  <summary>Controllo della posta: solo le mail che contano</summary>
+  <p>Con Gmail collegato, l'assistente può guardare le mail nuove ogni ora, dalle 8 del mattino alle 10 di sera, e scriverti solo quando c'è qualcosa che conta: una bolletta da pagare, una scadenza, una persona che ti scrive, un appuntamento. Per il resto sta zitto. Quando arriva una newsletter ti chiede una volta sola, con due pulsanti, se vuoi disiscriverti. Non cancella mai le tue mail.</p>
+  <p>Resta spento, a meno che tu non abbia risposto sì durante l'installazione. Per accenderlo scrivi <code>/mail on</code> nella chat; <code>/mail off</code> lo spegne. Usa un modello piccolo ed economico, e si ferma da solo quando l'abbonamento è quasi esaurito.</p>
+</details>
+
+
+<details id="x-routines">
+  <summary>Messaggio del mattino e riepilogo settimanale</summary>
+  <p>Un breve messaggio ogni mattina dei giorni feriali e un riepilogo il lunedì. Basta chiederlo all'assistente in chat, anche per cambiare orari o toglierli.</p>
+</details>
+
+<details id="s-token">
+  <summary>Accesso di lunga durata a Claude</summary>
+  <p>Serve solo se vedi spesso il messaggio <q>Not logged in</q>. Alla domanda <q>Creo il token adesso?</q> scrivi <kbd>s</kbd>, accedi nel browser, poi copia il codice che comincia con <code>sk-ant-</code> e incollalo nel terminale. Dura un anno; l'assistente ti avvisa prima della scadenza.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="everyday">Uso di tutti i giorni</h2>
+<ul class="steps">
+  <li><strong>Aggiornamenti:</strong> si aggiorna da solo e ti racconta cosa ha imparato. Non devi fare niente.</li>
+  <li><strong>Quanto abbonamento ha usato:</strong> scrivi <code>/usage</code>.</li>
+  <li><strong>Riavviarlo:</strong> riavvia il computer.</li>
+</ul>
+
+<details id="x-stop">
+  <summary>Fermarlo o toglierlo</summary>
+  <p>Apri il terminale (<a href="#terminal">passo 2</a>) e incolla questo comando. Le tue note restano sul computer.</p>
+  <div class="os os-win">
+    <p class="os-name">Windows</p>
+    <div class="cmd"><pre><code>cd $HOME\homebrain; py install.py uninstall</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  </div>
+  <div class="os os-mac">
+    <p class="os-name">Mac</p>
+    <div class="cmd"><pre><code>cd ~/homebrain &amp;&amp; python3 install.py uninstall</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  </div>
+  <div class="os os-linux">
+    <p class="os-name">Linux</p>
+    <div class="cmd"><pre><code>cd ~/homebrain &amp;&amp; python3 install.py uninstall</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+  </div>
+  <p>Per farlo ripartire, incolla il comando del <a href="#command">passo 3</a>. Per cancellare tutto, cancella anche le cartelle <code>homebrain</code> e <code>homebrain-memory</code> nella tua cartella personale, e il bot mandando <code>/deletebot</code> a BotFather.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="trouble">Se qualcosa non va</h2>
+<p>La soluzione più comune: <strong>riavvia il computer</strong>, oppure <strong>incolla di nuovo il comando del <a href="#command">passo 3</a></strong>. Ricorda le tue risposte e sistema quello che manca.</p>
+
+<details id="t-silent">
+  <summary>Il bot non risponde</summary>
+  <ol class="steps">
+    <li>Il computer è acceso, sveglio e collegato a internet?</li>
+    <li>Aspetta un minuto e riscrivi: dopo una pausa la prima risposta è lenta.</li>
+    <li>Riavvia il computer.</li>
+    <li>Ancora niente? Incolla di nuovo il comando del <a href="#command">passo 3</a>.</li>
+  </ol>
+  <p>Il bot risponde solo all'account Telegram usato durante l'installazione.</p>
+</details>
+
+<details id="t-login">
+  <summary>"Not logged in" oppure "claude non ha risposto come previsto"</summary>
+  <p>L'accesso a Claude è scaduto. Apri il terminale, scrivi <code>claude</code>, premi <kbd>Invio</kbd> e rifai il <a href="#s-claude">momento 1</a>. Poi incolla di nuovo il comando del passo 3. Controlla anche che l'abbonamento sia attivo su claude.ai.</p>
+</details>
+
+<details id="t-code">
+  <summary>Il codice di 6 cifre è scaduto</summary>
+  <p>Incolla di nuovo il comando del passo 3: ricorda la chiave del bot e ti dà un codice nuovo.</p>
+</details>
+
+<details id="t-mac">
+  <summary>Mac: una finestra chiede di installare gli "strumenti di sviluppo"</summary>
+  <p>Clicca <q>Installa</q> e aspetta che finisca (5-15 minuti). Poi incolla di nuovo il comando del passo 3.</p>
+</details>
+
+<details id="t-windows">
+  <summary>Windows: avvisi blu o rossi</summary>
+  <ul class="steps">
+    <li>Finestra blu <q>PC protetto da Windows</q>: clicca <q>Ulteriori informazioni</q>, poi <q>Esegui comunque</q>, solo se nomina Python, Git o Claude.</li>
+    <li><q>Vuoi consentire a questa app di apportare modifiche?</q>: <q>Sì</q>, se si tratta di Git o Python.</li>
+    <li>Scritta rossa <q>l'esecuzione di script è disabilitata</q>: incolla questa riga, premi <kbd>Invio</kbd>, poi <kbd>S</kbd> e <kbd>Invio</kbd>. Poi incolla di nuovo il comando del passo 3.
+      <div class="cmd"><pre><code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code></pre><button type="button" class="copy" data-done="Copiato">Copia</button></div>
+    </li>
+    <li><q>winget non è riconosciuto</q>: nel Microsoft Store installa o aggiorna <q>Programma di installazione app</q>, apri un nuovo PowerShell e incolla di nuovo il comando.</li>
+  </ul>
+</details>
+
+<details id="t-sleep">
+  <summary>Il computer va in stop</summary>
+  <p>I messaggi non si perdono: risponde al risveglio. Per evitarlo, tienilo collegato alla corrente e cambia questa impostazione:</p>
+  <ul class="steps">
+    <li>Windows: Impostazioni, Sistema, Alimentazione, Schermo e sospensione. <q>Con alimentazione, sospendi dopo</q>: Mai.</li>
+    <li>Mac: Impostazioni di Sistema, Batteria, Opzioni. Attiva <q>Impedisci lo stop automatico con l'alimentatore quando il monitor è spento</q>.</li>
+    <li>Linux: impostazioni di Alimentazione, mai sospendere con l'alimentatore collegato.</li>
+  </ul>
+</details>
+
+<h2 id="help">Chiedere aiuto</h2>
+<p>Scrivi su <a href="https://github.com/roberto-delfiore/homebrain/issues">GitHub</a> (serve un account gratuito, va bene l'italiano). Di' che computer hai, a che punto ti sei fermato, e copia le ultime righe del terminale. Non incollare mai la chiave del bot o il codice <code>sk-ant-</code>.</p>
+</main>
+
+<footer>
+  homebrain è un progetto personale open source, non affiliato ad Anthropic né a Telegram. Licenza MIT.
+  <a href="https://github.com/roberto-delfiore/homebrain">Codice sorgente</a> ·
+  <a href="https://github.com/roberto-delfiore/homebrain/blob/main/docs/install.md">Guida tecnica (inglese)</a> ·
+  <a href="https://github.com/roberto-delfiore/homebrain/blob/main/docs/terms.md">Condizioni (inglese)</a>
+</footer>
+</body>
+</html>

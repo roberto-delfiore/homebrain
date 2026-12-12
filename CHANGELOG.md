@@ -1,0 +1,27 @@
+# What's new
+
+Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
+
+## 0.1.0
+
+First public release.
+
+### en
+- A personal assistant on Telegram that runs on your computer through the official Claude Code, on your own Claude plan.
+- Memory in plain markdown notes, tidied every night; reminders, deadlines and optional morning and weekly summaries.
+- Voice notes in and out, transcribed on your computer; photos and documents read and filed.
+- Mail, calendar and drive through Claude's connectors, with drafts that are sent only after your Yes; optional mail watch that tells you only about the mail that matters and offers to unsubscribe you from newsletters.
+- Websites through Chrome, with your Yes before the final click; printing of PDFs and images; on a Mac, search in your Photos library.
+- Watches your plan limits without spending tokens and slows down when the week gets tight.
+- A hook checks every action before it runs; updates install only when signed by the project.
+- One-command install on macOS (in daily use), Windows and Linux (new), with a step-by-step guide in English and Italian.
+
+### it
+- Un assistente personale su Telegram che gira sul tuo computer con Claude Code ufficiale, sul tuo piano Claude.
+- Memoria in semplici note markdown, riordinate ogni notte; promemoria, scadenze e, se vuoi, un riepilogo del mattino e uno settimanale.
+- Messaggi vocali in entrata e in uscita, trascritti sul tuo computer; foto e documenti letti e archiviati.
+- Posta, calendario e documenti tramite i connettori di Claude, con bozze che partono solo dopo il tuo Sì; controllo della posta facoltativo, che ti avvisa solo delle mail che contano e ti propone di disiscriverti dalle newsletter.
+- Siti web tramite Chrome, con il tuo Sì prima del clic finale; stampa di PDF e immagini; sul Mac, ricerca nella libreria Foto.
+- Tiene d'occhio i limiti del piano senza spendere token e rallenta quando la settimana si fa stretta.
+- Un controllo verifica ogni azione prima che parta; gli aggiornamenti si installano solo se firmati dal progetto.
+- Installazione con un comando su macOS (in uso ogni giorno), Windows e Linux (nuovi), con una guida passo passo in italiano e in inglese.

@@ -1,0 +1,1 @@
+# One name or word per line. They are given to whisper as a spelling hint for your voice notes.

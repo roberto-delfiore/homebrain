@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+  <title id="t">homebrain</title>
+  <desc id="d">The homebrain logo, a house-shaped speech bubble with two eyes, next to the name and a short tagline.</desc>
+  <rect width="1280" height="640" fill="#17202e"/>
+  <rect y="616" width="1280" height="24" fill="#60a5fa"/>
+  <g transform="translate(120 170) scale(4.6)">
+    <path d="M10 28 L32 9 L54 28 V46 a5 5 0 0 1-5 5 H27 L17 58 V51 H15 a5 5 0 0 1-5-5 Z" fill="#60a5fa" stroke="#60a5fa" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="25" cy="35" r="3.6" fill="#17202e"/><circle cx="39" cy="35" r="3.6" fill="#17202e"/>
+  </g>
+  <text x="470" y="318" font-family="-apple-system, 'Helvetica Neue', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="120" font-weight="700" letter-spacing="-3" fill="#ffffff">homebrain</text>
+  <text x="474" y="392" font-family="-apple-system, 'Helvetica Neue', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" fill="#c9d1d9">A personal assistant on Telegram that</text>
+  <text x="474" y="442" font-family="-apple-system, 'Helvetica Neue', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="38" fill="#c9d1d9">remembers, running on your own computer.</text>
+</svg>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>homebrain: the step-by-step guide</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="guide/en/">
+<link rel="alternate" hreflang="it" href="guide/it/">
+<link rel="stylesheet" href="guide/style.css">
+<script>
+// The guide in the language of the browser (or the one picked last time), English otherwise
+(function () {
+  var lang;
+  try { lang = localStorage.getItem("homebrain-lang"); } catch (e) {}
+  if (!lang) {
+    var langs = navigator.languages || [navigator.language || "en"];
+    lang = "en";
+    for (var i = 0; i < langs.length; i++) {
+      var l = (langs[i] || "").slice(0, 2).toLowerCase();
+      if (l === "it" || l === "en") { lang = l; break; }
+    }
+  }
+  location.replace("guide/" + (lang === "it" ? "it" : "en") + "/" + location.hash);
+})();
+</script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="guide/en/"><img src="assets/logo.svg" alt=""><span>homebrain</span></a>
+  <nav class="langs" aria-label="Language">
+    <a href="guide/en/" hreflang="en" lang="en">English</a>
+    <a href="guide/it/" hreflang="it" lang="it">Italiano</a>
+  </nav>
+</div></header>
+<main>
+  <h1>homebrain</h1>
+  <p class="lead">Choose your language. / Scegli la lingua.</p>
+  <ul class="steps">
+    <li><a href="guide/en/" hreflang="en" lang="en">The step-by-step guide, in English</a></li>
+    <li><a href="guide/it/" hreflang="it" lang="it">La guida passo passo, in italiano</a></li>
+  </ul>
+</main>
+</body>
+</html>

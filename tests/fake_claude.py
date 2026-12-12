@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""A stand-in for the `claude` binary, used by the tests so nothing touches a real account or uses any tokens.
+
+It understands the few flags the bot passes, records the call in FAKE_CLAUDE_LOG (one JSON line per call) and
+prints a JSON result like `claude -p --output-format json` does. The reply comes from FAKE_CLAUDE_REPLY.
+`claude -p /usage` answers with FAKE_USAGE_TEXT, the way the real command prints the plan limits.
+"""
+import json
+import os
+import sys
+
+args = sys.argv[1:]
+log = os.environ.get("FAKE_CLAUDE_LOG")
+if log:
+    with open(log, "a") as f:
+        f.write(json.dumps({"args": args, "cwd": os.getcwd(),
+                            "state_dir": os.environ.get("AGENT_STATE_DIR", ""),
+                            "turn": os.environ.get("AGENT_TURN", ""),
+                            "chat_id": os.environ.get("TELEGRAM_CHAT_ID", ""),
+                            "has_token": bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
+                            "extra_rules": os.environ.get("AGENT_EXTRA_RULES", ""),
+                            "profile_env": {k: v for k, v in os.environ.items()
+                                            if k.startswith("AGENT_PROFILE") or k == "AGENT_VAULT_DIR"}}) + "\n")
+if args[:2] == ["-p", "/usage"]:
+    print(json.dumps({"result": os.environ.get("FAKE_USAGE_TEXT", "Current session: 10% used"),
+                      "session_id": "usage"}))
+    sys.exit(0)
+if os.environ.get("FAKE_CLAUDE_NO_LOGIN") and not os.environ.get("CLAUDE_CODE_OAUTH_TOKEN"):
+    print(json.dumps({"result": "Not logged in · Please run /login", "is_error": True, "session_id": "x"}))
+    sys.exit(1)
+reply = os.environ.get("FAKE_CLAUDE_REPLY", "Hello from the fake claude.")
+print(json.dumps({"result": reply, "session_id": "fake-session-1",
+                  "usage": {"input_tokens": 10, "output_tokens": 5}, "total_cost_usd": 0.01}))

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "tidy-notes",
+    "text": "Look through the notes for old or contradicting lines and fix them. Report only what you changed.",
+    "every_hours": 168
+  },
+  {
+    "id": "weekly-ideas",
+    "text": "Write three small improvements to my routines into 02_ops/ideas.md."
+  }
+]

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="640" viewBox="0 0 560 640" role="img" aria-labelledby="t d">
+  <title id="t">Example chat</title>
+  <desc id="d">A Telegram chat with made-up data: the user asks about a deadline, sends a voice message, and approves an email draft with a Send button.</desc>
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 16px; }
+    .me { fill: #d9fdd3; }
+    .bot { fill: #ffffff; stroke: #e1e4e8; }
+    .txt { fill: #1f2328; }
+    .small { font-size: 13px; fill: #667781; }
+    .btn { fill: #f0f2f5; stroke: #d0d7de; }
+    .ok { fill: #1a7f37; font-weight: 600; }
+    .no { fill: #cf222e; font-weight: 600; }
+  </style>
+  <rect width="560" height="640" rx="18" fill="#efeae2"/>
+  <rect width="560" height="56" rx="18" fill="#ffffff"/>
+  <rect y="38" width="560" height="18" fill="#ffffff"/>
+  <circle cx="34" cy="28" r="14" fill="#0969da"/>
+  <text x="58" y="34" class="txt" font-weight="600">Juno</text>
+
+  <rect x="190" y="80" width="340" height="40" rx="12" class="me"/>
+  <text x="206" y="106" class="txt">when is the car insurance due?</text>
+
+  <rect x="30" y="140" width="400" height="62" rx="12" class="bot"/>
+  <text x="46" y="166" class="txt">March 3. It auto-renews at 412 euros,</text>
+  <text x="46" y="188" class="txt">last year it was 389. Want me to ask for quotes?</text>
+
+  <rect x="260" y="224" width="270" height="48" rx="12" class="me"/>
+  <polygon points="278,238 278,258 294,248" fill="#1f2328"/>
+  <rect x="306" y="244" width="140" height="8" rx="4" fill="#8fbf86"/>
+  <text x="458" y="254" class="small">0:07</text>
+
+  <rect x="30" y="292" width="420" height="62" rx="12" class="bot"/>
+  <text x="46" y="318" class="txt">Got it, asking two other insurers. I wrote</text>
+  <text x="46" y="340" class="txt">the first email, have a look.</text>
+
+  <rect x="30" y="374" width="500" height="150" rx="12" class="bot"/>
+  <text x="46" y="400" class="small">Draft to insurer, 1 of 2</text>
+  <text x="46" y="426" class="txt">Hello, could you send me a quote for a 2019</text>
+  <text x="46" y="448" class="txt">hatchback, 8000 km a year, clean record?</text>
+  <text x="46" y="470" class="txt">Thanks, Alex Doe</text>
+  <rect x="46" y="486" width="224" height="28" rx="6" class="btn"/>
+  <text x="130" y="505" class="ok">Send</text>
+  <rect x="280" y="486" width="224" height="28" rx="6" class="btn"/>
+  <text x="372" y="505" class="no">No</text>
+
+  <rect x="260" y="544" width="270" height="40" rx="12" class="me"/>
+  <text x="276" y="570" class="txt">Send. And remind me on Friday.</text>
+
+  <text x="30" y="616" class="small">Names, numbers and amounts are invented.</text>
+</svg>

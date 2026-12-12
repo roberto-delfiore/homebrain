@@ -1,0 +1,26 @@
+[
+ {
+  "time": "07:30",
+  "repeat": "weekdays",
+  "text": "Morning message. Read .agent/prompts/morning.md and follow it."
+ },
+ {
+  "weekday": 0,
+  "time": "08:00",
+  "repeat": "week",
+  "text": "Weekly review. Read .agent/prompts/weekly.md and follow it."
+ },
+ {
+  "weekday": 0,
+  "time": "07:00",
+  "repeat": "week",
+  "enabled": false,
+  "text": "Weekly research. Read .agent/prompts/research.md and follow it."
+ },
+ {
+  "time": "07:40",
+  "repeat": "weekdays",
+  "enabled": false,
+  "text": "Short audio lesson. Read .agent/prompts/lesson.md and follow it."
+ }
+]

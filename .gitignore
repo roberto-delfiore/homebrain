@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+*.local.md
+__pycache__/
+*.pyc
+.DS_Store
+state/
+logs/
+# Runtime state of the bot inside a vault (the example templates in .agent/ stay tracked)
+**/.agent/telegram/
+**/00_inbox/telegram/
+**/.agent/chores.log
+**/.agent/lint.md
+.privacy-words.local
