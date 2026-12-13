@@ -388,7 +388,7 @@ class TestEndToEndWithFakeClaude(BotCase):
         self.assertIn("hello", args[1])
         self.assertIn("--settings", args)
         self.assertIn("--disallowedTools", args)
-        self.assertNotIn("--model", args)
+        self.assertEqual(args[args.index("--model") + 1], "sonnet")  # CLAUDE_MODEL empty = auto, a plain hello
         self.assertIn("--no-chrome", args)  # the browser is opt-in (BROWSER=1 in .env)
 
     def test_model_prefix_and_new_command(self):

@@ -177,21 +177,47 @@ def week_near_end(st):
 # ---- which model ----
 
 # Quality comes before saving: a wrong answer on health, money or a contract costs more than the tokens.
-# So only messages that are clearly simple go to Sonnet, and only when the week is nearly used up.
-SENSITIVE = re.compile(r"health|doctor|medic|hospital|pharmac|symptom|money|euro|dollar|pay|bank|transfer|mortgage|"
-                       r"tax|invoice|salary|payroll|insur|contract|legal|lawyer|notary|visa|passport|claim|"
-                       r"\bcv\b|resume|interview|application|offer|decid|advice|urgent|why|how come|explain|"
-                       r"help|problem|\?", re.I)
+# TOPICS and THINK make a message important: with CLAUDE_MODEL=auto (the default) it goes to Opus, everything else to
+# Sonnet. ASK only protects a message from being taken as simple when the week is tight.
+TOPICS = (r"health|doctor|medic|hospital|pharmac|symptom|money|euro|dollar|pay|bank|transfer|mortgage|"
+          r"tax|invoice|salary|payroll|insur|contract|legal|lawyer|notary|visa|passport|claim|"
+          r"\bcv\b|resume|interview|application|offer|\bforms?\b|\bbills?\b")
+THINK = r"decid|advice|explain|analy|compare|\bplan(s|ning)?\b|urgent"
+ASK = r"why|how come|help|problem|\?"
+# The same words in the languages of bot/texts.py, added by set_language (LANGUAGE in .env)
+LANGUAGE_WORDS = {
+    "it": ("salut|medic|ospedal|farmac|esami|dottor|sintom|visita|ricett|soldi|pagament|pagar|bonific|banca|mutuo|"
+           "tasse|730|isee|inps|f24|contribut|stipend|busta paga|fattur|bollett|assicura|curricul|colloqu|"
+           "candidatur|contratt|modul|pratic|guida|domanda|cittadinanz|passaport|avvocat|notai|ricors|reclam|"
+           "consens|firma|spid",
+           "decid|consigl|spiega|ragiona|analizz|confront|pianific|urgent",
+           "perché|aiut|problem"),
+}
+SIMPLE_WORDS = {"it": "fatto|pagato|va bene|perfetto|grazie|ciao|buongiorno|buonanotte|buonasera|sì|si|segna|"
+                      "ricordami|promemoria|ottimo|bene"}
+IMPORTANT = re.compile(TOPICS + "|" + THINK, re.I)
+SENSITIVE = re.compile(TOPICS + "|" + THINK + "|" + ASK, re.I)
 SIMPLE = re.compile(r"^(done|paid|ok|okay|fine|perfect|thanks|thank you|hi|hello|good morning|good night|good evening|"
                     r"yes|yep|no|note|noted|remind me|reminder|top|great|nice|cool)\b", re.I)
 
 
-def add_words(sensitive="", simple=""):
-    """Words of your own language, from MODEL_SENSITIVE_WORDS and MODEL_SIMPLE_WORDS in .env (separated by |)."""
-    global SENSITIVE, SIMPLE
+def set_language(lang):
+    """The built-in words of the language chosen at setup, so the choice of model works without settings."""
+    topics, think, ask = LANGUAGE_WORDS.get((lang or "").strip().lower(), ("", "", ""))
+    if topics:
+        add_words(topics + "|" + think, SIMPLE_WORDS.get(lang.strip().lower(), ""))
+        add_words(ask, important=False)
+
+
+def add_words(sensitive="", simple="", important=True):
+    """Words of your own language, from MODEL_SENSITIVE_WORDS and MODEL_SIMPLE_WORDS in .env (separated by |).
+    Sensitive words also make a message important, so with CLAUDE_MODEL=auto it goes to Opus."""
+    global SENSITIVE, SIMPLE, IMPORTANT
     words = lambda s: "|".join(re.escape(w.strip()) for w in s.split("|") if w.strip())
     if words(sensitive):
         SENSITIVE = re.compile(SENSITIVE.pattern + "|" + words(sensitive), re.I)
+        if important:
+            IMPORTANT = re.compile(IMPORTANT.pattern + "|" + words(sensitive), re.I)
     if words(simple):
         SIMPLE = re.compile(SIMPLE.pattern[:-len(r")\b")] + "|" + words(simple) + r")\b", re.I)
 
@@ -202,9 +228,20 @@ def simple_message(text):
         and not SENSITIVE.search(t)
 
 
+def is_auto(base):
+    return (base or "auto").strip().lower() == "auto"
+
+
 def pick_model(text, st, base, background, background_model):
-    # `base` is the model the user chose or the CLI default (""). Background jobs go to `background_model`
-    # ("same" keeps `base`) unless they touch something sensitive and the week still has room.
+    # `base` is CLAUDE_MODEL: "auto" (or empty, the default) picks for each message, a model name fixes it.
+    # Auto: important messages and jobs (money, health, documents, forms, a decision, an analysis) go to Opus, even
+    # when the week is tight, because a mistake there costs more than the tokens; everything else goes to Sonnet.
+    if is_auto(base):
+        if IMPORTANT.search(text) and not (not background and simple_message(text)):
+            return "opus"
+        return background_model if background and background_model not in ("", "same", "auto") else "sonnet"
+    # A fixed model: background jobs go to `background_model` ("same" keeps `base`) unless they touch something
+    # sensitive and the week still has room.
     if background:
         if background_model in ("", "same") or (SENSITIVE.search(text) and not week_near_end(st)):
             return base

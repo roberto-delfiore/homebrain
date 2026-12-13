@@ -18,12 +18,14 @@ A reading older than 3 hours counts as unknown, and unknown means no restriction
 
 Every prompt the agent receives carries one line with the current numbers, so it can tell you where you stand, and plan a long job around the reset.
 
-## What the bot changes when the week is tight
+## Which model answers
 
-Quality comes first. A wrong answer about a contract or a medicine costs more than the tokens saved, so the chat keeps its model almost always. Two things change:
+By default (`CLAUDE_MODEL` empty or `auto`) the bot picks the model for each message. Most of a chat (a reminder, the weather, "thanks", a quick question) goes to Sonnet, which is fast and uses much less of the plan. A message or a job about money, health, a contract, a form or an official document, a CV or an interview, or one that asks for a decision, an explanation or an analysis, goes to Opus. Opus stays even when the week is tight: a wrong answer about a contract or a medicine costs more than the tokens saved. The model itself decides too, because it understands what a list of words cannot (a pension office abroad, a form with a name you never wrote down): when Sonnet sees that a message needs careful reasoning it answers only `ESCALATE` and the bot asks Opus the same message; when the chat starts a background job that touches money, health, a document, a form or a payment, it marks it with `!` and the job runs on Opus. The words are only a free first check, in English and in the language chosen at setup (Italian); you can add your own with `MODEL_SENSITIVE_WORDS` in `.env`.
+
+With a model name in `CLAUDE_MODEL` (for example `opus`) every chat message uses it, and two things change when the week is tight:
 
 - When the week is nearly used up (90% or more, or 50% or more used and on pace to run out), a clearly simple message such as "thanks", "done" or "remind me to call Bob" goes to Sonnet. Anything with a question mark, or a word about money, health, contracts, work documents or a decision, stays on the usual model. When it switches, the agent is told, and says so in half a sentence the first time.
-- Background jobs and filler jobs run on `BACKGROUND_MODEL`, Sonnet by default, because they are long and rarely need the best model. A job that touches money, health, contracts or application documents keeps the chat model while the week has room. Set `BACKGROUND_MODEL=same` to use the chat model for everything, or a model name to choose another one.
+- Background jobs and filler jobs run on `BACKGROUND_MODEL`, Sonnet by default, because they are long and rarely need the best model. A job that touches money, health, contracts or application documents keeps the chat model while the week has room; a job the chat marked with `!` keeps it always. Set `BACKGROUND_MODEL=same` to use the chat model for everything, or a model name to choose another one.
 
 A model you pick by hand with `/opus`, `/sonnet` or `/haiku` always wins. The nightly tidy-up (`automations/night.py`) waits one more night when the level is critical: it keeps the exchanges, so nothing is lost. The weekly self-review (`automations/review.py`) waits a week. The reflection heartbeat (`automations/reflect.py`) is the most careful: it only runs when the level is `ok` and the 5 hour window is at 60% or less, and it is one small call with no tools ([character.md](character.md)).
 
@@ -72,8 +74,10 @@ Each filler job ends by answering `SILENCE` unless it has something worth tellin
 | Setting in `.env` | Default | Meaning |
 |---|---|---|
 | `USAGE_CHECK` | `1` | `0` turns off the readings, the model switch, the daily check and the filler jobs |
-| `BACKGROUND_MODEL` | `sonnet` | Model for background and filler jobs, or `same` |
+| `CLAUDE_MODEL` | `auto` | `auto` (or empty): Sonnet for the chat, Opus for what matters. A model name fixes it |
+| `BACKGROUND_MODEL` | `sonnet` | Model for background and filler jobs that are not important, or `same` |
 | `SESSION_MAX_TOKENS` | `120000` | The chat resumes its session (2 hours, 8 turns) only while the last reply read less than this many tokens, input and cache; then a fresh session starts with the recent exchanges. `0` means no limit |
+| `MODEL_SENSITIVE_WORDS`, `MODEL_SIMPLE_WORDS` | empty | More words, separated by a vertical bar, that make a message important or clearly simple |
 
 ## Limits of this
 

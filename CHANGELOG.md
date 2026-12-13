@@ -2,6 +2,20 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.2
+
+### en
+- The model is picked for each message: Sonnet for the everyday chat, Opus by itself for money, health, documents, forms, decisions and analyses, even when the week is tight. `CLAUDE_MODEL=opus` keeps Opus for everything, as before.
+- The model decides too: Sonnet passes a message to Opus when it sees it needs careful reasoning, and the chat marks the background jobs that touch money, health, documents or payments, which then run on Opus. Nothing to set up, in any language.
+- A free first check by words, now built in for Italian too (tax forms, contributions, payments...).
+- After a background job replies, the chat goes on in the same conversation instead of starting a new one: less of the plan used, nothing forgotten.
+
+### it
+- Il modello si sceglie per ogni messaggio: Sonnet per la chat di tutti i giorni, Opus da solo per soldi, salute, documenti, moduli, decisioni e analisi, anche quando la settimana è stretta. `CLAUDE_MODEL=opus` tiene Opus per tutto, come prima.
+- Decide anche il modello: Sonnet passa un messaggio a Opus quando vede che serve un ragionamento attento, e la chat segna i lavori in background su soldi, salute, documenti o pagamenti, che girano su Opus. Niente da configurare, in qualsiasi lingua.
+- Un primo controllo gratuito per parole, ora anche in italiano (moduli delle tasse, contributi, pagamenti...).
+- Quando un lavoro in background risponde, la chat continua nella stessa conversazione invece di ricominciarne una nuova: meno consumo del piano, niente dimenticato.
+
 ## 0.1.1
 
 ### en

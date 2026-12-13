@@ -248,8 +248,29 @@ class TestChoosingTheModel(unittest.TestCase):
             self.assertFalse(usage.simple_message(t), t)
 
     def test_the_chat_keeps_its_model_when_the_week_is_fine(self):
-        self.assertEqual(usage.pick_model("done", reading(), "", False, "sonnet"), "")
         self.assertEqual(usage.pick_model("done", {}, "opus", False, "sonnet"), "opus")
+
+    def test_auto_sends_what_matters_to_opus_and_the_rest_to_sonnet(self):
+        for base in ("", "auto", "Auto"):
+            self.assertEqual(usage.pick_model("done", reading(), base, False, "sonnet"), "sonnet")
+            self.assertEqual(usage.pick_model("what is the weather tomorrow?", {}, base, False, "sonnet"), "sonnet")
+            self.assertEqual(usage.pick_model("explain the contract", {}, base, False, "sonnet"), "opus")
+            # important jobs stay on Opus even when the week is tight: a mistake there costs more than the tokens
+            self.assertEqual(usage.pick_model("check the tax deadline", self.NEAR_END, base, True, "sonnet"), "opus")
+            self.assertEqual(usage.pick_model("sort the old notes", {}, base, True, "same"), "sonnet")
+            self.assertEqual(usage.pick_model("sort the old notes", {}, base, True, "haiku"), "haiku")
+        self.assertFalse(usage.IMPORTANT.search("more information about the format"))
+
+    def test_the_language_brings_its_own_words(self):
+        saved = usage.SENSITIVE, usage.SIMPLE, usage.IMPORTANT
+        self.addCleanup(lambda: (setattr(usage, "SENSITIVE", saved[0]), setattr(usage, "SIMPLE", saved[1]),
+                                 setattr(usage, "IMPORTANT", saved[2])))
+        self.assertEqual(usage.pick_model("fai la guida dei contributi", {}, "auto", True, "sonnet"), "sonnet")
+        usage.set_language("it")
+        self.assertEqual(usage.pick_model("fai la guida dei contributi", {}, "auto", True, "sonnet"), "opus")
+        self.assertEqual(usage.pick_model("perché piove?", {}, "auto", False, "sonnet"), "sonnet")
+        self.assertFalse(usage.simple_message("grazie, perché?"))
+        self.assertEqual(usage.pick_model("grazie", self.NEAR_END, "opus", False, "sonnet"), "sonnet")
 
     def test_a_simple_message_goes_to_sonnet_only_when_the_week_is_nearly_used_up(self):
         self.assertEqual(usage.pick_model("done", self.NEAR_END, "opus", False, "sonnet"), "sonnet")
@@ -265,8 +286,9 @@ class TestChoosingTheModel(unittest.TestCase):
         self.assertEqual(usage.pick_model("check the tax deadline", self.NEAR_END, "opus", True, "sonnet"), "sonnet")
 
     def test_words_of_another_language(self):
-        saved = usage.SENSITIVE, usage.SIMPLE
-        self.addCleanup(lambda: setattr(usage, "SENSITIVE", saved[0]) or setattr(usage, "SIMPLE", saved[1]))
+        saved = usage.SENSITIVE, usage.SIMPLE, usage.IMPORTANT
+        self.addCleanup(lambda: (setattr(usage, "SENSITIVE", saved[0]), setattr(usage, "SIMPLE", saved[1]),
+                                 setattr(usage, "IMPORTANT", saved[2])))
         self.assertEqual(usage.pick_model("compila il modulo del comune", reading(), "opus", True, "sonnet"), "sonnet")
         usage.add_words(" modul | comune |", "fatto|grazie")
         self.assertEqual(usage.pick_model("compila il modulo del comune", reading(), "opus", True, "sonnet"), "opus")
@@ -567,10 +589,27 @@ class UsageBotCase(BotCase):
 
 
 class TestModelInTheBot(UsageBotCase):
+    # A fixed model (CLAUDE_MODEL=opus): the limits move only clearly simple messages to Sonnet
+    def setUp(self):
+        super().setUp()
+        self.bot = load_bot(self.vault, self.fake, {"CLAUDE_MODEL": "opus"})
+        self.bot.send = lambda text, **kw: self.sent.append((text, kw))
+        self.bot.BUBBLES = False
+
+    def test_auto_is_the_default_and_says_nothing_about_saving(self):
+        bot = load_bot(self.vault, self.fake)
+        bot.send = lambda text, **kw: None
+        self.put_limits(week_pct=93, level="critical")
+        bot.handle("how are the plants doing?")
+        self.assertEqual(self.model_of(self.last_call()), "sonnet")
+        self.assertNotIn("running on Sonnet", self.last_call()[1])
+        bot.handle("explain the rent contract")
+        self.assertEqual(self.model_of(self.last_call()), "opus")
+
     def test_a_normal_chat_message_uses_the_default_model(self):
         self.put_limits()
         self.bot.handle("how are the plants doing?")
-        self.assertIsNone(self.model_of(self.last_call()))
+        self.assertEqual(self.model_of(self.last_call()), "opus")
         self.assertIn("Plan usage", self.last_call()[1])
 
     def test_a_simple_message_goes_to_sonnet_when_the_week_is_nearly_used_up(self):
@@ -582,7 +621,7 @@ class TestModelInTheBot(UsageBotCase):
     def test_a_hard_message_stays_on_the_default_model_even_then(self):
         self.put_limits(week_pct=93, level="critical")
         self.bot.handle("why is the boiler making that noise?")
-        self.assertIsNone(self.model_of(self.last_call()))
+        self.assertEqual(self.model_of(self.last_call()), "opus")
         self.assertNotIn("running on Sonnet", self.last_call()[1])
 
     def test_the_model_you_pick_by_hand_wins(self):
@@ -594,7 +633,7 @@ class TestModelInTheBot(UsageBotCase):
     def test_old_limits_restrict_nothing(self):
         self.put_limits(week_pct=93, level="critical", t=time.time() - 5 * 3600)
         self.bot.handle("thanks")
-        self.assertIsNone(self.model_of(self.last_call()))
+        self.assertEqual(self.model_of(self.last_call()), "opus")
         self.assertNotIn("Plan usage", self.last_call()[1])
 
     def test_background_jobs_use_the_background_model(self):
@@ -610,12 +649,47 @@ class TestModelInTheBot(UsageBotCase):
         self.assertEqual(self.model_of(self.last_call()), "opus")
 
     def test_with_tracking_off_the_chat_is_never_switched_and_has_no_note(self):
-        bot = load_bot(self.vault, self.fake, {"USAGE_CHECK": "0"})
+        bot = load_bot(self.vault, self.fake, {"USAGE_CHECK": "0", "CLAUDE_MODEL": "opus"})
         self.put_limits(week_pct=93, level="critical")
         bot.send = lambda text, **kw: None
         bot.handle("thanks")
-        self.assertIsNone(self.model_of(self.last_call()))
+        self.assertEqual(self.model_of(self.last_call()), "opus")
         self.assertNotIn("Plan usage", self.last_call()[1])
+
+
+class TestTheModelDecides(UsageBotCase):
+    # On auto the model that understands the context decides, not only a list of words
+    def model_calls(self):
+        return [self.model_of(c["args"]) for c in self.fake_calls()]
+
+    def test_a_job_marked_important_runs_on_opus(self):
+        self.bot.bg_jobs[0] += 1
+        self.bot.background("[browser] ! pay the pension contribution of November")
+        args = self.last_call()
+        self.assertEqual(self.model_of(args), "opus")
+        self.assertIn("[browser] pay the pension", args[1])
+        self.bot.bg_jobs[0] += 1
+        self.bot.background("[browser] look for flights to Lisbon")
+        self.assertEqual(self.model_of(self.last_call()), "sonnet")
+
+    def test_the_chat_is_told_how_to_mark_a_job(self):
+        self.bot.handle("hello")
+        self.assertIn("`BACKGROUND: [key] ! <task>`", self.last_call()[1])
+
+    def test_sonnet_can_pass_a_hard_message_to_opus(self):
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_SONNET_REPLY": "ESCALATE"}):
+            self.bot.handle("which of the two sofas should we keep?")
+        self.assertEqual(self.model_calls(), ["sonnet", "opus"])
+        self.assertIn("reply with only the word ESCALATE", self.fake_calls()[0]["args"][1])
+        self.assertNotIn("ESCALATE", self.fake_calls()[1]["args"][1])
+        self.assertEqual([t for t, _ in self.sent], ["Hello from the fake claude."])
+        self.assertNotIn("ESCALATE", open(self.bot.STATE + "/chat.jsonl").read())
+
+    def test_a_fixed_model_is_never_escalated(self):
+        bot = load_bot(self.vault, self.fake, {"CLAUDE_MODEL": "sonnet"})
+        bot.send = lambda text, **kw: None
+        bot.handle("should I keep paying it or stop?")
+        self.assertNotIn("ESCALATE", self.last_call()[1])
 
 
 class TestLedgerInTheBot(UsageBotCase):
@@ -629,7 +703,7 @@ class TestLedgerInTheBot(UsageBotCase):
                             key="filler-tidy")
         self.assertEqual([r["who"] for r in self.rows()], ["chat", "background", "filler"])
         self.assertEqual(self.rows()[1]["model"], "sonnet")
-        self.assertEqual(self.rows()[0]["model"], "default")
+        self.assertEqual(self.rows()[0]["model"], "sonnet")  # auto, a plain hello
         self.assertEqual(self.rows()[0]["cost"], 0.01)
 
     def test_a_ledger_that_cannot_be_written_does_not_lose_the_reply(self):
