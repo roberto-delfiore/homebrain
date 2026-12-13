@@ -2,6 +2,16 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.1
+
+### en
+- When the internet connection drops while a reply is being sent, the assistant tries again by itself.
+- If it still cannot get through, it says that the connection dropped instead of a generic technical error, and offers to send the reply again.
+
+### it
+- Se la connessione internet cade mentre arriva una risposta, l'assistente riprova da solo.
+- Se non ci riesce comunque, dice che è caduta la connessione invece di un generico errore tecnico, e si offre di rimandare la risposta.
+
 ## 0.1.0
 
 First public release.
