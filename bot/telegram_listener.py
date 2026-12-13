@@ -165,6 +165,7 @@ MAX_TURNS = 8
 SESSION_MAX_TOKENS = int(ENV.get("SESSION_MAX_TOKENS") or 0) if (ENV.get("SESSION_MAX_TOKENS") or "").isdigit() \
     else 120000
 HISTORY = 12
+JOB_NOTE_CHARS = 1500  # of each background reply passed to the hot chat session
 HISTORY_HOURS = 72
 APPROVAL_TTL = 330  # seconds the approval hook waits before it denies
 
@@ -908,13 +909,21 @@ def ask_claude(text, background=False, key="", retry=2):
     hot = sess.get("id") and time.time() - sess.get("last", 0) < HOT_SECONDS and sess.get("turns", 0) < MAX_TURNS \
         and (not SESSION_MAX_TOKENS or sess.get("context", 0) < SESSION_MAX_TOKENS) \
         and max(map(os.path.getmtime, files), default=0) < sess.get("last", 0)
+    jobs_note = ""
     if background:  # separate session: does not touch the chat session and is never interrupted
         sess, hot = {}, False
     elif handoff_lib.take_pending(STATE):  # a handoff arrived: a fresh session sees it in the recent history
         hot = False
-    elif os.path.exists(STATE + "/job_done"):  # a background job replied (maybe with a question): seen fresh too
-        os.remove(STATE + "/job_done")
-        hot = False
+    if not background and os.path.exists(STATE + "/job_done"):
+        # A background job replied (maybe with a question). A hot session gets the reply as a note: starting a fresh
+        # session after every job rewrote the whole context into the cache each time (seen 2026-12-13, ~35k tokens
+        # a message). A fresh session already sees it in the recent history.
+        with bg_lock:
+            done = read(STATE + "/job_done")
+            os.remove(STATE + "/job_done")
+        if hot and done:
+            jobs_note = "\n\n[Background jobs that finished since your last reply; the person already got these " \
+                        "replies:\n" + done.strip() + "]"
     if fresh and not text:
         os.makedirs(STATE, exist_ok=True)
         with open(sess_file, "w") as f:
@@ -929,7 +938,7 @@ def ask_claude(text, background=False, key="", retry=2):
     prompt = head + f"\n\nDate and time: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}." \
         + (" " + lang_line if lang_line else "") \
         + (profile_note() if PROFILE else "") + handoff_note() + long_job_note(background) \
-        + (first_meeting_note() if not background and first_meeting() else "") + voice_now_note(background) + usage_lib.prompt_note(limits, switched) + context + (
+        + (first_meeting_note() if not background and first_meeting() else "") + voice_now_note(background) + usage_lib.prompt_note(limits, switched) + context + jobs_note + (
         "\n\nBackground job started from the chat (the user can keep writing meanwhile, your final reply is sent "
         f"when you finish, so say what you did and what is left; no BACKGROUND: line here). Progress note: "
         f"{STATE}/jobs/{key or 'job'}.md, read it first and update it as you go:\n"
@@ -1297,9 +1306,11 @@ def background(task):
             os.makedirs(STATE + "/jobs", exist_ok=True)
             log("runs.log", f"background started: {task[:200]}")
             reply, tok = ask_claude(task, background=True, key=key)
-        deliver(reply.partition("\nBACKGROUND:")[0], tok)
-        if asked:  # the next chat message starts fresh and sees this reply, a question included
-            open(STATE + "/job_done", "w").close()
+        sent = reply.partition("\nBACKGROUND:")[0]
+        deliver(sent, tok)
+        if asked:  # the next chat message sees this reply, a question included, inside the same session
+            with bg_lock, open(STATE + "/job_done", "a") as f:
+                f.write(sent.strip()[:JOB_NOTE_CHARS] + "\n---\n")
     except Interrupted:
         log("runs.log", f"background stopped by the person: {task[:200]}")
     except Exception as e:

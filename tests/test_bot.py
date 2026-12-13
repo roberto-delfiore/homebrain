@@ -781,8 +781,21 @@ class TestLongJobs(BotCase):
             self.bot.on_callback({"id": "1", "data": "ok:abc123", "from": {"id": OWNER}, "message": {}}, jobs)
         self.assertEqual(open(self.bot.STATE + "/approvals/abc123.answer").read(), "ok")
 
-    def test_after_a_job_replies_the_next_chat_message_starts_fresh_and_sees_it(self):
+    def test_after_a_job_replies_the_chat_session_goes_on_and_sees_it(self):
+        # A fresh session after every job rewrote the whole context into the cache (seen 2026-12-13)
         self.bot.handle("hello")
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "Which seat do you want, window or aisle?"}):
+            self.bot.bg_jobs[0] += 1
+            self.bot.background("[browser] check in")
+        self.bot.handle("window")
+        args = self.fake_calls()[-1]["args"]
+        self.assertIn("--resume", args)
+        self.assertIn("Which seat do you want", args[1])
+        self.assertFalse(os.path.exists(self.bot.STATE + "/job_done"))
+        self.bot.handle("thanks")
+        self.assertNotIn("Which seat do you want", self.fake_calls()[-1]["args"][1])  # told once
+
+    def test_a_fresh_session_after_a_job_sees_the_reply_in_the_history(self):
         with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "Which seat do you want, window or aisle?"}):
             self.bot.bg_jobs[0] += 1
             self.bot.background("[browser] check in")
@@ -790,8 +803,6 @@ class TestLongJobs(BotCase):
         args = self.fake_calls()[-1]["args"]
         self.assertNotIn("--resume", args)
         self.assertIn("Which seat do you want", args[1])
-        self.bot.handle("thanks")
-        self.assertIn("--resume", self.fake_calls()[-1]["args"])
 
     def test_a_big_chat_session_is_not_resumed(self):
         # the fake claude reports 10 input tokens a run: past the cap the next message starts a fresh session
