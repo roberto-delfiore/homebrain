@@ -26,6 +26,12 @@ EN = {
     "update_failed": "The update to {version} did not work, so I stayed on the old version. Reason: {why}",
     "update_ok": "Updated to version {version}, all good.",
     "handle_error": "I could not handle that message (technical error). Please try again in a moment.",
+    "net_lost": "The internet connection dropped while I was working on your message. It is not on your side: "
+                "please try again in a few minutes.",
+    "net_lost_reply": "The internet connection dropped while I was sending you my reply, so it may have arrived "
+                      "cut short or not at all. When the connection is back, write \"repeat\" and I will send it again.",
+    "background_net": "A background job stopped because the internet connection dropped. Do you want me to start "
+                      "it again?",
     "pending_dropped": "Sorry, I stopped twice while working on this message and could not answer it: \"{text}\". "
                        "Please send it again.",
     "background_error": "A background job stopped because of a technical error. Do you want me to start it again?",
@@ -123,6 +129,12 @@ IT = {
     "update_failed": "L'aggiornamento alla {version} non è andato, quindi resto sulla versione di prima. Motivo: {why}",
     "update_ok": "Aggiornato alla versione {version}, tutto a posto.",
     "handle_error": "Non riesco a gestire questo messaggio (errore tecnico). Riprova tra un momento.",
+    "net_lost": "È caduta la connessione internet mentre lavoravo al tuo messaggio. Non dipende da te: riprova "
+                "tra qualche minuto.",
+    "net_lost_reply": "È caduta la connessione internet mentre ti mandavo la risposta, quindi forse ti è arrivata "
+                      "a metà o non è arrivata. Quando la rete torna scrivimi \"ripeti\" e te la rimando.",
+    "background_net": "Un lavoro in background si è fermato perché è caduta la connessione internet. Vuoi che lo "
+                      "faccia ripartire?",
     "pending_dropped": "Scusa, mi sono fermato due volte mentre lavoravo a questo messaggio e non sono riuscito a "
                        "risponderti: \"{text}\". Mandamelo di nuovo, per favore.",
     "background_error": "Un lavoro in background si è fermato per un errore tecnico. Vuoi che lo faccia ripartire?",

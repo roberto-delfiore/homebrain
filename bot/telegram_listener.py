@@ -2,7 +2,7 @@
 # Telegram front end for Claude Code. Long-polls Telegram and runs the already logged-in `claude -p` CLI inside
 # your vault for each message. Standard library only. It never handles a Claude login: it just calls the binary.
 # Only one chat id (the owner) is accepted, everything else is ignored silently.
-import functools, importlib.util, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, uuid
+import functools, importlib.util, json, os, queue, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from datetime import datetime, timedelta
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -261,7 +261,28 @@ def api(method, http_timeout=30, **params):
 def send(text, **extra):
     chunks = [text[i:i + 4000] for i in range(0, len(text), 4000)] or [""]
     for i, c in enumerate(chunks):
-        api("sendMessage", chat_id=CHAT, text=c, **(extra if i == len(chunks) - 1 else {}))
+        send_retrying(chat_id=CHAT, text=c, **(extra if i == len(chunks) - 1 else {}))
+
+
+def is_network_error(e):
+    # The internet connection dropped (reset, timeout, name not found), as opposed to an answer from a server
+    return isinstance(e, (urllib.error.URLError, ConnectionError, TimeoutError)) \
+        and not isinstance(e, urllib.error.HTTPError)
+
+
+def send_retrying(**params):
+    # A dropped connection ("Connection reset by peer", seen 2026-12-13) loses a reply that is already written and
+    # shows a technical error instead: try twice more. HTTP errors are Telegram's answer, they do not change.
+    for wait in (2, 6, None):
+        try:
+            return api("sendMessage", **params)
+        except urllib.error.HTTPError:
+            raise
+        except OSError as e:  # URLError, ConnectionResetError and timeouts are all OSError
+            if wait is None:
+                raise
+            log("errors.log", f"sendMessage: {e}, trying again")
+            time.sleep(wait)
 
 
 def send_bubbles(text):
@@ -1286,7 +1307,7 @@ def background(task):
         try:
             if key.startswith("filler-"):  # nobody asked for it, so a failure is only logged
                 return
-            send(T("background_error"))
+            send(T("background_net" if is_network_error(e) else "background_error"))
         except Exception:
             pass
     finally:
@@ -1390,6 +1411,7 @@ def filler_tick(busy):
 def handle(text):
     # Work one message in the worker thread. Returns False if a newer message interrupted it, so it is retried
     # together with the new one.
+    written = False  # the reply is ready: a dropped connection then loses only its delivery
     try:
         if text.strip().lower() in ("/usage", "/limits"):  # answered here, no model run, no tokens
             send(usage_lib.report(USAGE, profile=PROFILE or None, lang=LANGUAGE) if USAGE_ON else T("usage_off"))
@@ -1420,6 +1442,7 @@ def handle(text):
             return True
         with Typing():
             reply, tok = ask_claude(text)
+        written = True
         reply, _, task = ("\n" + reply).partition("\nBACKGROUND:")
         if task.strip():
             with bg_lock:
@@ -1434,7 +1457,8 @@ def handle(text):
         log("errors.log", f"claude: {e}")
         try:
             done = UPDATE_NOTE.search(text)  # the announcement after an update: the plain line instead
-            send(T("update_ok", version=done.group(1)) if done else T("handle_error"))
+            send(T("update_ok", version=done.group(1)) if done else
+                 T("net_lost_reply" if written else "net_lost") if is_network_error(e) else T("handle_error"))
         except Exception:
             pass
     return True

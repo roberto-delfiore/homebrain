@@ -171,6 +171,41 @@ class TestSpecialLines(BotCase):
         bot.send("x" * 9000)
         self.assertEqual([len(p) for p in posted], [4000, 4000, 1000])
 
+    def test_a_dropped_connection_is_tried_again(self):
+        import urllib.error
+        bot = load_bot(self.vault, self.fake)
+        tries = []
+
+        def api(method, **kw):
+            tries.append(kw["text"])
+            if len(tries) < 3:
+                raise urllib.error.URLError(ConnectionResetError(54, "Connection reset by peer"))
+            return {}
+        bot.api = api
+        with mock.patch.object(bot.time, "sleep"):
+            bot.send("hello")
+        self.assertEqual(tries, ["hello"] * 3)
+
+    def test_network_errors_are_told_apart(self):
+        import urllib.error
+        self.assertTrue(self.bot.is_network_error(urllib.error.URLError(ConnectionResetError(54, "reset"))))
+        self.assertTrue(self.bot.is_network_error(TimeoutError("timed out")))
+        self.assertFalse(self.bot.is_network_error(urllib.error.HTTPError("u", 400, "Bad", {}, None)))
+        self.assertFalse(self.bot.is_network_error(ValueError("x")))
+
+    def test_an_http_error_is_not_tried_again(self):
+        import urllib.error
+        bot = load_bot(self.vault, self.fake)
+        tries = []
+
+        def api(method, **kw):
+            tries.append(1)
+            raise urllib.error.HTTPError("u", 400, "Bad Request", {}, None)
+        bot.api = api
+        with self.assertRaises(urllib.error.HTTPError):
+            bot.send("hello")
+        self.assertEqual(len(tries), 1)
+
 
 class TestScheduling(BotCase):
     def test_next_run_moves_recurring_tasks_to_the_future(self):
