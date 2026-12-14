@@ -2,6 +2,16 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.4
+
+### en
+- The assistant remembers what happened earlier today too: its memory search now reads the newest messages before it looks, instead of waiting for the night tidy-up.
+- Before it says it does not know or does not remember something, it searches first.
+
+### it
+- L'assistente si ricorda anche quello che è successo prima, nella stessa giornata: la ricerca nella memoria ora legge i messaggi più recenti prima di cercare, invece di aspettare il riordino della notte.
+- Prima di dire che non sa o non si ricorda una cosa, la cerca.
+
 ## 0.1.3
 
 ### en

@@ -179,12 +179,10 @@ def match_terms(query):
 
 def search(vault, query, limit=8):
     # Every word is a term. All words first, any word if nothing matches. Returns (day, source, excerpt) rows.
-    state = state_dir(vault)
-    c = connect(state)
-    if not c.execute("select 1 from seen limit 1").fetchone():
-        c.close()
-        index(vault)
-        c = connect(state)
+    # Index first: it only reads what is new, and without it today's chat stays unsearchable until the night
+    # (seen 2026-12-14: a purchase made in the morning was "not in my notes" by the evening)
+    index(vault)
+    c = connect(state_dir(vault))
     terms, rows = match_terms(query), []
     for q in (" ".join(terms), " OR ".join(terms)):
         if not q:
