@@ -672,8 +672,9 @@ def profile_note():
             "private notes, other people's folders, git and the owner's connected accounts are off limits"
             + ("." if PROFILE_MCP else " and mail, calendar and drive are not available.")
             + (" You may use the browser, but never the owner's mail in it." if BROWSER and not PROFILE_MCP else "")
-            + (f" To print a PDF or an image of your folder on the home printer run `{program('printer.py')} <full path of the pdf>` "
-               "(one file at a time) and then ask the person if it came out." if PROFILE_PRINT else "")
+            + (f" To print a PDF or an image of your folder on the home printer run `{program('printer.py')} <full path of the file>` "
+               "(one file at a time, the path written out in full, without $PWD or other variables) and then ask "
+               "the person if it came out." if PROFILE_PRINT else "")
             + (" Connected for this person: " + ", ".join(PROFILE_SERVERS) + "." if PROFILE_SERVERS else "")
             + (" Sending, buying and paying ask for a Yes on this chat." if PROFILE_ACTIONS == "ask"
                else " You cannot send, buy or pay."))

@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.3
+
+### en
+- Printing from a family profile: the assistant is told to write the file's path in full, because a path with `$PWD` or another variable is refused and nothing was printed.
+
+### it
+- Stampa da un profilo di famiglia: l'assistente sa che il percorso del file va scritto per intero, perché un percorso con `$PWD` o un'altra variabile viene rifiutato e non si stampava niente.
+
 ## 0.1.2
 
 ### en
