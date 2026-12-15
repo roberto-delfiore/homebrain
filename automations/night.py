@@ -202,11 +202,12 @@ def main():
     if not os.path.isdir(home):
         print(f"The folder of the profile does not exist yet: {home}", file=sys.stderr)
         return 1
-    if env.get("PHOTOS") == "1" and not profile:  # the Mac Photos index (docs/photos.md); a profile never gets it
+    # The Mac Photos index (docs/photos.md): the owner with PHOTOS=1, a profile only with PROFILE_PHOTOS=1
+    if env.get("PROFILE_PHOTOS" if profile else "PHOTOS") == "1":
         try:
-            os.makedirs(os.path.join(vault, ".agent", "telegram"), exist_ok=True)
-            with open(os.path.join(vault, ".agent", "telegram", "night.log"), "a") as f:
-                f.write(f"{datetime.now():%Y-%m-%d %H:%M} | {load_lib('photos').refresh(vault)[1]}\n")
+            os.makedirs(os.path.join(home, ".agent", "telegram"), exist_ok=True)
+            with open(os.path.join(home, ".agent", "telegram", "night.log"), "a") as f:
+                f.write(f"{datetime.now():%Y-%m-%d %H:%M} | {load_lib('photos').refresh(home)[1]}\n")
         except Exception as e:  # the tidy-up goes on whatever happens here
             print(f"photos index skipped: {e}", file=sys.stderr)
     return run(home, env.get("CLAUDE_BIN") or "claude", env.get("NIGHT_MODEL") or "sonnet", profile=profile,

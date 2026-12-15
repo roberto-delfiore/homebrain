@@ -55,6 +55,7 @@ What they do not have: filler jobs (they spend the owner's spare room in the lim
 | `PROFILE_MCP` | `0`, `1` | The mail, calendar, drive and browser connected to the owner's Claude. Off by default: they would be the owner's accounts. |
 | `PROFILE_BROWSER` | `0`, `1` | The browser alone (with `BROWSER=1` in `.env`), without mail, calendar and drive tools. The owner's webmail address is refused, but whatever else that browser is logged in to stays reachable: the owner's calendar, drive and open tabs included. Payments, orders and sends ask for a Yes on their chat. |
 | `PROFILE_PRINT` | `0`, `1` | May print one PDF or image (any size, inside their own folder) on the computer's default printer, through `bot/printer.py` ([printing](printing.md)). Nothing else can reach the printer. |
+| `PROFILE_PHOTOS` | `0`, `1` | May search and look at the whole Mac Photos library, read only ([photos](photos.md)). Every photo becomes visible to that person. |
 | `PROFILE_MCP_CONFIG` | path | A file outside the vault with the person's own connected servers (`mcpServers`), for example their own mailbox. Sending asks, deleting for ever is refused. |
 | `PROFILE_READONLY` (in `.env`) | paths | Notes and folders a profile never changes, even with `PROFILE_VAULT=write`. `CLAUDE.md`, `GEMINI.md`, `AGENTS.md`, `soul*.md`, `.mcp.json` and hidden folders are always read-only. |
 

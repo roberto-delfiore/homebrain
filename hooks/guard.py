@@ -689,6 +689,8 @@ def profile_from_env(env):
             "mcp": env.get("AGENT_PROFILE_MCP") == "1",
             "browser": env.get("AGENT_PROFILE_BROWSER") == "1",
             "print": env.get("AGENT_PROFILE_PRINT") == "1",
+            "photos": os.path.realpath(os.path.expanduser(env["AGENT_PROFILE_PHOTOS"]))
+                      if env.get("AGENT_PROFILE_PHOTOS") else "",
             "servers": [s for s in str(env.get("AGENT_PROFILE_SERVERS", "")).split("\n")
                         if re.match(r"^[a-z0-9]+(_[a-z0-9]+)*$", s) and not s.startswith("claude")],
             "readonly": [os.path.realpath(os.path.join(vault, os.path.expanduser(p.strip())))
@@ -740,6 +742,10 @@ def profile_path(path, cwd, prof, write=False, lister=False):
                     return "the owner keeps that note or folder read-only for profiles"
         return None
     if any(inside(p, t) for t in TMP_DIRS) or p == "/dev/null":
+        return None
+    # PROFILE_PHOTOS: the picture files of the Photos library, read only (not its database or other folders)
+    if prof.get("photos") and not write and any(
+            inside(p, os.path.join(prof["photos"], *sub)) for sub in (("originals",), ("resources", "derivatives"))):
         return None
     if inside(p, home) or p == home:
         return "that is outside the vault, in the home folder"

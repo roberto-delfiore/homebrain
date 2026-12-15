@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.5
+
+### en
+- A family profile can be given the Mac Photos library with `PROFILE_PHOTOS=1`: it gets its own index of the photos every night and may look at them and send them, read only. The rest of your home folder stays closed to it.
+
+### it
+- A un profilo di famiglia si può dare la libreria Foto del Mac con `PROFILE_PHOTOS=1`: ogni notte riceve il suo indice delle foto e può guardarle e mandarle, in sola lettura. Il resto della tua cartella home gli resta chiuso.
+
 ## 0.1.4
 
 ### en

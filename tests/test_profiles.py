@@ -220,6 +220,14 @@ class TestProfileRuns(ProfileCase):
         self.assertIn("if it came out", bot.profile_note())
         self.assertEqual(bot.child_env()["AGENT_PROFILE_PRINT"], "1")
 
+    def test_photos_only_for_a_profile_that_has_them(self):
+        bot = self.profile_bot()
+        self.assertNotIn("photos.txt", bot.profile_note())
+        self.assertEqual(bot.child_env()["AGENT_PROFILE_PHOTOS"], "")
+        bot = self.profile_bot(extra={"PROFILE_PHOTOS": "1"})
+        self.assertIn("photos.txt", bot.profile_note())
+        self.assertTrue(bot.child_env()["AGENT_PROFILE_PHOTOS"].endswith("Photos Library.photoslibrary"))
+
     def test_a_profile_always_writes_in_its_language(self):
         bot = self.profile_bot()
         bot.LANGUAGE = "it"

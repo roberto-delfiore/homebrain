@@ -529,6 +529,19 @@ class TestProfile(unittest.TestCase):
                     f"env -u AGENT_PROFILE_DIR python3 {printer} /etc/a.pdf"]:
             self.assertFalse(self.bash(cmd, env), cmd)
 
+    def test_photos_library_only_for_a_profile_with_photos_and_only_to_read(self):
+        lib = os.path.expanduser("~/Pictures/Photos Library.photoslibrary")
+        photo = lib + "/originals/0/0A1B.jpeg"
+        self.assertFalse(self.allowed("Read", file_path=photo))
+        env = dict(self.env(), AGENT_PROFILE_PHOTOS=lib)
+        self.assertTrue(self.allowed("Read", env, file_path=photo))
+        self.assertTrue(self.allowed("Read", env, file_path=lib + "/resources/derivatives/0/0A1B_1_105_c.jpeg"))
+        self.assertTrue(self.bash(f'sips -Z 800 "{photo}" --out small.jpg', env))
+        self.assertFalse(self.allowed("Write", env, file_path=photo, content="x"))
+        self.assertFalse(self.allowed("Read", env, file_path=lib + "/database/Photos.sqlite"))
+        self.assertFalse(self.allowed("Read", env, file_path=os.path.expanduser("~/Pictures/other.jpg")))
+        self.assertFalse(self.bash(f'rm "{photo}"', env))
+
     def test_a_wrapper_option_does_not_hide_an_interpreter(self):
         # Found 2026-12-12: "env -u X" left X as the command name, so the python3 after it was never checked
         for cmd in ("env -u X python3 x.py", "env -u X python3 -c 'print(1)'", "nice -n 5 bash x.sh",
