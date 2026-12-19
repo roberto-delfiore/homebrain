@@ -204,7 +204,7 @@ class TestOtherTools(unittest.TestCase):
 
     def test_browser_script_opens_and_closes_chrome_but_cannot_be_changed(self):
         browser = os.path.join(os.path.dirname(MEMORY), "browser.py")
-        for verb in ("open", "close", "status"):
+        for verb in ("open", "close", "status", "front"):
             self.assertIsNone(bash(f'python3 -I "{browser}" {verb}'))
         self.assertIsNone(bash(f'"{sys.executable}" "{browser}" open'))  # the bot's own interpreter, as on Windows
         self.assertEqual(bash("sed -i s/a/b/ /repo/bot/browser.py"), "config")

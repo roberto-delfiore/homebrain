@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.6
+
+### en
+- When a Chrome tab freezes (its screenshots time out), the assistant no longer keeps clicking a button that cannot work: it brings Chrome to the front with `browser.py front` (Mac), reloads the tab and checks it answers. A final click (send, post, pay) is repeated only once, after checking on the page that it did not already go through.
+
+### it
+- Quando una scheda di Chrome si blocca (gli screenshot non arrivano), l'assistente non continua a cliccare un pulsante che non può funzionare: porta Chrome in primo piano con `browser.py front` (Mac), ricarica la scheda e controlla che risponda. Un click finale (invio, pubblicazione, pagamento) si ripete una volta sola, dopo aver controllato sulla pagina che non sia già andato a buon fine.
+
 ## 0.1.5
 
 ### en

@@ -790,13 +790,13 @@ def memory_search(words, cwds, others):
 
 
 def browser_script(words, cwds, others):
-    """True when the words run this install's browser.py open, close or status, and nothing else."""
+    """True when the words run this install's browser.py open, close, status or front, and nothing else."""
     if not is_python(words[0]) or any("PYTHON" in w for w in others):
         return False
     args = words[1:]
     while args and args[0] in ("-I", "-B"):
         args = args[1:]
-    return (len(args) == 2 and args[1] in ("open", "close", "status")
+    return (len(args) == 2 and args[1] in ("open", "close", "status", "front")
             and all(os.path.realpath(expand(args[0], c)) == BROWSER for c in cwds))
 
 

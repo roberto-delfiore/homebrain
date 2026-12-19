@@ -4,6 +4,7 @@
     browser.py status   is Chrome installed and running?
     browser.py open     starts Chrome with the usual profile if it is not running, and remembers that it did
     browser.py close    quits Chrome, but only if `open` started it: a Chrome the person opened stays open
+    browser.py front    brings Chrome to the front (macOS): a tab in a hidden window can freeze and ignore clicks
 
 The guard lets the agent run this file (hooks/guard.py), and the agent may not change it.
 """
@@ -57,6 +58,13 @@ def main(argv, run=subprocess.run, popen=subprocess.Popen, wait=3):
             f.write(str(time.time()))
         time.sleep(wait)  # the extension connects a few seconds after Chrome starts
         print("Chrome opened. Run 'browser.py close' when the browser task is done.")
+        return 0
+    if cmd == "front":
+        if not portable.macos():
+            print("Bring the Chrome window to the front by hand: this works only on a Mac")
+            return 1
+        run(["osascript", "-e", 'tell application "Google Chrome" to activate'], capture_output=True, timeout=30)
+        print("Chrome is in front. Reload the tab and check it answers before you click again.")
         return 0
     if cmd == "close":
         if not os.path.exists(MARKER):

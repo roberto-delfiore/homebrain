@@ -830,7 +830,11 @@ def browser_note():
     cmd = program("browser.py")
     return (f"\n\nBrowser (Claude in Chrome): browser work runs as a background job with the key `browser`, which "
             f"tells the person how it goes at real milestones. Before a browser task run `{cmd} open` (it starts Chrome only if it is "
-            f"closed) and `{cmd} close` when the task is done (it closes Chrome only if it opened it). If a Chrome "
+            f"closed) and `{cmd} close` when the task is done (it closes Chrome only if it opened it). If a screenshot "
+            f"times out with a frozen or unresponsive renderer, the tab is not handling clicks even when the text and "
+            f"the button look ready: never repeat a final click then. Run `{cmd} front`, reload the tab and check with "
+            "a screenshot that it answers; if it stays frozen, say so and stop. Repeat a final click only once, after "
+            "checking on the page that it did not already go through. If a Chrome "
             "tool still fails because Chrome or the extension is not connected, guide the person in their language, "
             "one step per message, waiting for each answer: open Chrome on the computer; check that the Claude "
             f"extension is installed and enabled ({portable.CHROME_STORE}); open it from the toolbar and log in with "

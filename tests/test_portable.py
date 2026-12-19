@@ -221,6 +221,16 @@ class TestChrome(unittest.TestCase):
             with mock.patch.object(b.portable, "find_chrome", return_value=""):
                 self.assertEqual(b.main(["open"], run=run), 1)
 
+    def test_front_brings_chrome_forward_on_a_mac_only(self):
+        b, ran = self.browser, []
+        run = lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", "")
+        with mock.patch.object(b.portable, "find_chrome", return_value="Google Chrome"), mock.patch("sys.stdout"):
+            with pretend("darwin"):
+                self.assertEqual(b.main(["front"], run=run), 0)
+            with pretend("linux"):
+                self.assertEqual(b.main(["front"], run=run), 1)
+        self.assertEqual(ran, [["osascript", "-e", 'tell application "Google Chrome" to activate']])
+
     def test_windows_and_mac_check_and_quit_chrome_their_way(self):
         b, ran = self.browser, []
         run = lambda cmd, **kw: ran.append(cmd) or subprocess.CompletedProcess(cmd, 0, "chrome.exe  1234 Console", "")
