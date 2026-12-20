@@ -146,25 +146,31 @@ def _lex(command, commenters):
     return out
 
 
-def split_commands(toks):
-    """Return (commands, redirect_targets). A command is a list of words."""
+def split_commands(toks, redirected=None):
+    """Return (commands, redirect_targets). A command is a list of words. A list passed as redirected gets one
+    True or False per command: whether that command itself has a redirect (a > in one command of a chain says
+    nothing about the others)."""
     commands, current, targets = [], [], []
-    skip_next = False
+    skip_next, has_redirect = False, False
     for i, tok in enumerate(toks):
         if skip_next:
             skip_next = False
             targets.append(tok)
             continue
         if tok in REDIRECTS:
-            skip_next = True
+            skip_next, has_redirect = True, True
         elif tok in OPERATORS:
             if current:
                 commands.append(current)
-            current = []
+                if redirected is not None:
+                    redirected.append(has_redirect)
+            current, has_redirect = [], False
         else:
             current.append(tok)
     if current:
         commands.append(current)
+        if redirected is not None:
+            redirected.append(has_redirect)
     return commands, targets
 
 
@@ -338,13 +344,15 @@ def heredoc_bodies(command):
     return [m.group(3) for m in re.finditer(HEREDOC.pattern + r"[^\n]*\n(.*?)(?:\n\s*\2\s*(?=\n|$)|$)", command, re.S)]
 
 
-def parse(command):
+def parse(command, redirected=None):
     try:
-        return split_commands(tokens(command))
+        return split_commands(tokens(command), redirected)
     except ValueError:
         # A quote inside a "# comment" breaks shlex but not the shell, so try again with comments removed.
         # Raises ValueError again if the quotes are really unbalanced.
-        return split_commands(tokens(command, comments=True))
+        if redirected is not None:
+            redirected.clear()
+        return split_commands(tokens(command, comments=True), redirected)
 
 
 def classify_command(command, vault):
@@ -358,14 +366,15 @@ def classify_command(command, vault):
         found = classify_command(part, vault)
         if found:
             return found
+    redirected = []
     try:
-        commands, targets = parse(command)
+        commands, targets = parse(command, redirected)
     except ValueError:
         return "unparsed"
     if any(config_hit(t) for t in targets):
         return "config"
-    for words in commands:
-        found = classify_words(words, vault, bool(targets))
+    for words, redirect in zip(commands, redirected):
+        found = classify_words(words, vault, redirect)
         if found:
             return found
     # A heredoc fed to a program is code: the same files are closed to it. A heredoc fed to cat is only text.

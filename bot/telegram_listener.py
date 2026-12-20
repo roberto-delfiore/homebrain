@@ -157,10 +157,12 @@ PROFILE_SERVERS = profile_servers() if PROFILE_MCP_CONFIG else []
 # ledger says who spent what.
 USAGE = VAULT + "/.agent/telegram"
 
-# A session stays "hot" (resumed with --resume) for 2 hours and 8 turns. After that a new session starts and gets a
-# short transcript of the latest exchanges, so the context does not grow forever but nothing is forgotten.
-HOT_SECONDS = 2 * 3600
-MAX_TURNS = 8
+# A session stays "hot" (resumed with --resume) for 55 minutes and 20 turns. After that a new session starts and gets
+# a short transcript of the latest exchanges, so the context does not grow forever but nothing is forgotten. 55
+# minutes because the prompt cache lasts an hour: a session resumed after that writes its whole history into the
+# cache again, which costs more than a new session (seen 2026-12-20: cache writes were 57% of the bot's cost).
+HOT_SECONDS = 55 * 60
+MAX_TURNS = 20
 # ...and while its last run read less than this many tokens (input and cache): a resumed session grows with every
 # turn, and past this size each reply gets slow and costly (seen 2026-12-06: ~380k tokens a run, 4 minutes a reply)
 SESSION_MAX_TOKENS = int(ENV.get("SESSION_MAX_TOKENS") or 0) if (ENV.get("SESSION_MAX_TOKENS") or "").isdigit() \
@@ -822,6 +824,20 @@ def prompt_text():
     return text.replace("<repo>", REPO.replace("\\", "/"))
 
 
+ISSUES = "https://github.com/roberto-delfiore/homebrain/issues/new"
+
+
+def report_note():
+    # Problems of the assistant itself reach the maintainers only if someone reports them: the agent offers it, and
+    # remembers what was reported so it can say so when an update fixes it (update_note)
+    return ("\n\nReports: when something goes wrong in the assistant itself (the guard blocks a harmless step, a "
+            "feature fails or does not do what it should), say so in one plain sentence and offer to report it so it "
+            "gets fixed. If the person agrees, write a short report in English with no personal data (what you were "
+            "doing, what happened, the exact error) and either pass it to the owner with PASS_TO:, if you can reach "
+            f"them, or give the person the link {ISSUES}?title=<title>&body=<report> (URL-encoded) to send it. Then "
+            "add a line `Reported: <YYYY-MM-DD> <title>` to .agent/memory.md.")
+
+
 def browser_note():
     # Claude in Chrome needs Chrome open and the extension logged in: the agent opens Chrome itself and, when that
     # is not enough, walks the person through it
@@ -918,9 +934,6 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         model = usage_lib.pick_model(text, limits, base, background, BACKGROUND_MODEL)
         if important:  # a job the chat marked with "!": the strongest model, or the model you fixed
             model = "opus" if usage_lib.is_auto(base) else base
-    # On auto, Sonnet answers the chat and may hand a message it sees is hard to Opus (ESCALATE, below)
-    escalate = not background and not chosen and usage_lib.is_auto(base) and model == "sonnet"
-    switched = bool(limits) and model == "sonnet" and base != "sonnet" and not usage_lib.is_auto(base)
     sess_file = STATE + "/session.json"
     sess = {} if fresh else load_json(sess_file, {})
     files = [p for p in (PROMPT, SOUL, SELF) if os.path.exists(p)]
@@ -933,6 +946,18 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         sess, hot = {}, False
     elif handoff_lib.take_pending(STATE):  # a handoff arrived: a fresh session sees it in the recent history
         hot = False
+    # One model per hot session. The prompt cache belongs to one model: a session resumed on the other model writes
+    # its whole history into the cache again (seen 2026-12-20: 4 chat messages in 10 switched model, and those runs
+    # were half of the chat's cost). On auto, a session that went to Opus stays on Opus until it ends.
+    if hot and not chosen and usage_lib.is_auto(base) and sess.get("model") == "opus":
+        model = "opus"
+    # A change of model anyway (Sonnet to Opus, or one picked by hand): a new session costs less than the whole
+    # history written again for the other model, because the instructions are already in its cache (system prompt)
+    if hot and sess.get("model") and model and sess["model"] != model:
+        hot = False
+    # On auto, Sonnet answers the chat and may hand a message it sees is hard to Opus (ESCALATE, below)
+    escalate = not background and not chosen and usage_lib.is_auto(base) and model == "sonnet"
+    switched = bool(limits) and model == "sonnet" and base != "sonnet" and not usage_lib.is_auto(base)
     if not background and os.path.exists(STATE + "/job_done"):
         # A background job replied (maybe with a question). A hot session gets the reply as a note: starting a fresh
         # session after every job rewrote the whole context into the cache each time (seen 2026-12-13, ~35k tokens
@@ -951,10 +976,13 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     memory = read(MEMORY)
     context = "" if hot else (("\n\nMemory notes:\n" + memory if memory else "")
                               + ("" if fresh else memory_lib.context(STATE) + recent_chat()))
-    head = "" if hot else read(SOUL) + "\n\n---\n\n" + prompt_text() + browser_note() + printer_note()
+    # The soul and the instructions go into the system prompt, the same text on every run: the prompt cache keeps
+    # it, so a new session reads it from the cache instead of writing it again (seen 2026-12-20: every new session
+    # wrote ~35k tokens into the cache, at 12 times the price of a read). Only what changes goes into the message.
+    head = read(SOUL) + "\n\n---\n\n" + prompt_text() + report_note() + browser_note() + printer_note()
     now = datetime.now()
     lang_line = texts.language_line(LANGUAGE)
-    prompt = head + f"\n\nDate and time: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}." \
+    prompt = f"Date and time: {WEEKDAYS[now.weekday()]} {now:%Y-%m-%d %H:%M}." \
         + (" " + lang_line if lang_line else "") \
         + (profile_note() if PROFILE else "") + handoff_note() + long_job_note(background) \
         + (first_meeting_note() if not background and first_meeting() else "") + voice_now_note(background) + usage_lib.prompt_note(limits, switched) + (ESCALATE_NOTE if escalate else "") + context + jobs_note + (
@@ -963,7 +991,8 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         f"{STATE}/jobs/{key or 'job'}.md, read it first and update it as you go:\n"
         if background else "\n\nUser message on Telegram:\n") + text
     cmd = [CLAUDE, "-p", prompt, "--output-format", "json", "--allowedTools", *TOOLS, "--disallowedTools", *NO_TOOLS,
-           "--settings", HOOK_SETTINGS, "--chrome" if BROWSER and not on_token() else "--no-chrome"]
+           "--settings", HOOK_SETTINGS, "--chrome" if BROWSER and not on_token() else "--no-chrome",
+           "--append-system-prompt", head]
     if PROFILE and not PROFILE_MCP:  # only the servers named for this profile, not the ones of the owner's account
         cmd += ["--strict-mcp-config"] + (["--mcp-config", PROFILE_MCP_CONFIG] if PROFILE_SERVERS else [])
     if model:
@@ -1029,7 +1058,7 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     if not background:
         with open(sess_file, "w") as f:
             u = d.get("usage") or {}
-            json.dump({"id": d.get("session_id", ""), "last": time.time(),
+            json.dump({"id": d.get("session_id", ""), "last": time.time(), "model": model,
                        "turns": (sess.get("turns", 0) if hot else 0) + 1,
                        "context": sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens",
                                                               "cache_creation_input_tokens"))}, f)
@@ -1846,8 +1875,12 @@ def update_done_note():
         return ""
     news = update_lib.changes(read(os.path.join(REPO, "CHANGELOG.md")), str(info.get("from") or ""), done,
                               LANGUAGE or "en")
+    reported = [l.strip() for l in read(MEMORY).splitlines() if l.strip().startswith("Reported:")]
+    fixed = ("\nProblems the person reported earlier:\n" + "\n".join(reported) + "\nIf the changelog fixes one of "
+             "them, also say that what they reported is fixed, and remove that line from .agent/memory.md.\n"
+             if reported else "")
     return (f"[homebrain was just updated to version {done} and restarted. This note comes from your own program, "
-            "not from the person. What is new, from the changelog:\n" + (news or "(no notes)") + "\n"
+            "not from the person. What is new, from the changelog:\n" + (news or "(no notes)") + "\n" + fixed +
             "Tell the person, in first person and in two or three conversational sentences, what you learned to do "
             "(like \"I learned to...\"). No lists, no version numbers or technical words unless they help. Reply "
             "only with that message.]")

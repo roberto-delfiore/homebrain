@@ -2,6 +2,18 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.7
+
+### en
+- Fewer tokens for the same chat. The fixed instructions (soul and rules) now travel in the system prompt, so a new session reads them from the prompt cache instead of writing them again; a session that moved to Opus stays on Opus instead of switching back and forth, and a change of model starts a light new session instead of rewriting the whole history; a session stays open for 55 minutes, the life of the cache, and up to 20 turns.
+- When something in the assistant itself goes wrong, it offers to report it and prepares a short report without personal data. After an update it tells you when something you reported has been fixed.
+- The guard no longer blocks a progress note written in the same command as a short progress message.
+
+### it
+- Meno token per la stessa chat. Le istruzioni fisse (carattere e regole) ora viaggiano nel prompt di sistema, così una sessione nuova le rilegge dalla cache invece di riscriverle; una sessione passata a Opus resta su Opus invece di cambiare modello avanti e indietro, e un cambio di modello apre una sessione nuova e leggera invece di riscrivere tutta la storia; una sessione resta aperta 55 minuti, quanto dura la cache, e fino a 20 scambi.
+- Quando qualcosa non va nell'assistente stesso, propone di segnalarlo e prepara una breve segnalazione senza dati personali. Dopo un aggiornamento ti dice se una cosa che avevi segnalato è stata corretta.
+- Il controllo non blocca più la nota di avanzamento scritta nello stesso comando di un breve messaggio di aggiornamento.
+
 ## 0.1.6
 
 ### en

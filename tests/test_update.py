@@ -476,6 +476,16 @@ class TestBotUpdate(BotCase):
         self.assertNotIn("Two", note)
         self.assertEqual(self.bot.update_done_note(), "")  # once
 
+    def test_a_reported_problem_is_named_after_the_update(self):
+        with open(self.bot.STATE + "/update_done", "w") as f:
+            f.write("0.1.0")
+        files = {"CHANGELOG.md": CHANGELOG, "memory.md": "Preferred browser: x\nReported: 2026-12-20 progress note blocked\n"}
+        with mock.patch.object(self.bot, "read", side_effect=lambda p: next(
+                (v for k, v in files.items() if p.endswith(k)), open(p).read() if os.path.exists(p) else "")):
+            note = self.bot.update_done_note()
+        self.assertIn("Reported: 2026-12-20 progress note blocked", note)
+        self.assertNotIn("Preferred browser", note)
+
     def test_old_format_and_the_fallback_line(self):
         with open(self.bot.STATE + "/update_done", "w") as f:
             f.write("0.1.0")  # written by an older version

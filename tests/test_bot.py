@@ -409,6 +409,24 @@ class TestEndToEndWithFakeClaude(BotCase):
         args = calls[1]["args"]
         self.assertEqual(args[args.index("--resume") + 1], "fake-session-1")
 
+    def test_the_prompt_offers_to_report_a_problem(self):
+        self.bot.handle("hello")
+        self.assertIn("homebrain/issues/new", self.fake_calls()[0]["args"][1])
+
+    def test_a_session_on_opus_stays_on_opus(self):
+        # the prompt cache belongs to one model: switching back to Sonnet would rewrite the whole history
+        self.bot.handle("/opus first")
+        self.bot.handle("second")
+        args = self.fake_calls()[1]["args"]
+        self.assertEqual(args[args.index("--model") + 1], "opus")
+        self.assertIn("--resume", args)
+        self.bot.handle("/sonnet third")  # a model picked by hand still wins, in a new session
+        args = self.fake_calls()[2]["args"]
+        self.assertEqual(args[args.index("--model") + 1], "sonnet")
+        self.assertNotIn("--resume", args)
+        self.assertTrue(self.fake_calls()[2]["system"])  # the fixed instructions go in the system prompt
+        self.assertNotIn("--resume", self.fake_calls()[0]["args"])
+
     def test_changed_prompt_starts_a_fresh_session(self):
         self.bot.handle("first")
         os.makedirs(os.path.dirname(self.bot.PROMPT))

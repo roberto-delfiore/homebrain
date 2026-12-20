@@ -12,8 +12,13 @@ import sys
 args = sys.argv[1:]
 log = os.environ.get("FAKE_CLAUDE_LOG")
 if log:
+    # What the model reads: the bot sends the fixed instructions with --append-system-prompt and the message with
+    # -p. The log puts both in the place of the -p text, so the tests check what the model sees, wherever it goes.
+    seen = list(args)
+    if "--append-system-prompt" in args and len(args) > 1 and args[0] == "-p":
+        seen[1] = args[args.index("--append-system-prompt") + 1] + "\n\n" + args[1]
     with open(log, "a") as f:
-        f.write(json.dumps({"args": args, "cwd": os.getcwd(),
+        f.write(json.dumps({"args": seen, "system": "--append-system-prompt" in args, "cwd": os.getcwd(),
                             "state_dir": os.environ.get("AGENT_STATE_DIR", ""),
                             "turn": os.environ.get("AGENT_TURN", ""),
                             "chat_id": os.environ.get("TELEGRAM_CHAT_ID", ""),

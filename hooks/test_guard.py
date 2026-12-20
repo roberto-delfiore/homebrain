@@ -219,6 +219,10 @@ class TestOtherTools(unittest.TestCase):
         self.assertIsNone(ps(f"python3 '{say}' 'Searching the flights, a few minutes.'"))
         self.assertEqual(bash(f"python3 {say} 'x' > /repo/bot/say.py"), "config")
         self.assertEqual(bash(f"python3 {say} 'x'; sudo id"), "catastrophic")
+        # a > in another command of the chain (a progress note written first) does not close say.py
+        self.assertIsNone(bash(f"cat > notes/job.md <<'EOF'\n# job\nEOF\npython3 {say} 'Working on it, a few minutes.'"))
+        self.assertIsNone(bash(f"echo x > notes/job.md && python3 {say} 'Working on it.'"))
+        self.assertEqual(bash(f"echo x > notes/job.md; python3 {say} 'x' > /repo/bot/say.py"), "config")
         self.assertEqual(bash("sed -i s/a/b/ /repo/bot/say.py"), "config")
         self.assertEqual(hook.classify("Write", {"file_path": VAULT + "/.agent/telegram/say_count.json"}, VAULT)[0],
                          "config")
