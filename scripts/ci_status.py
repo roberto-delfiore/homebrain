@@ -7,6 +7,7 @@ Reads the public API with curl (on macOS and Windows already), no login. Only ru
 """
 import argparse, json, os, re, subprocess, sys, time
 
+EVERY = 120  # seconds: without a login GitHub answers 60 times an hour, for everything on this network
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -45,10 +46,12 @@ def wait(sha, minutes, fetch=runs, sleep=time.sleep, out=print):
             out(f"GitHub did not answer: {e}")
         if state != "waiting" or time.time() >= end:
             break
-        sleep(30)
+        sleep(EVERY)
     out(f"Online tests of {sha[:7]}: " + {"waiting": "no result yet (is the commit pushed?)"}.get(state, state))
     for r in found:
         out(f"  {r['head_branch']}: {r['conclusion'] or r['status']}  {r['html_url']}")
+    if state == "failed":
+        out("  Open the link: \"not acquired by Runner\" means that no machine was free and no test ran. Run it again.")
     return state == "passed"
 
 
