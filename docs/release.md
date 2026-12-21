@@ -28,9 +28,10 @@ While that file has no key line, installs never update automatically.
 
 ## Making a release
 
-1. Set `VERSION`, add the `## X.Y.Z` section to `CHANGELOG.md` with `### en` and `### it`, commit. Push the commit to a branch (`git push origin HEAD:release-X.Y.Z`), not to main: installs read `VERSION` on main and would look for a release that is not there yet. `python3 scripts/ci_status.py` waits for the online tests and says if they passed. If they fail, read the log and fix the cause, also when a second run passes.
-2. `python3 scripts/sign_release.py` (`--key <path>` for another key). It refuses a tree with uncommitted changes and a commit whose online tests have not passed (`--no-ci` for a fork without them), runs every test on this computer and signs nothing if one fails, compares the release with the previous tag, prints the sensitive changes and asks whether they are intended, writes `release/MANIFEST` and `release/MANIFEST.sig`, checks the signature against the key that installs have now, and commits the two files.
-3. `git tag vX.Y.Z && git push origin HEAD:main && git push origin vX.Y.Z`, then `python3 scripts/ci_status.py` again: the release is done when the online tests of the tag have passed too. Installs read `VERSION` on main and download the tag's zip.
+1. Set `VERSION`, add the `## X.Y.Z` section to `CHANGELOG.md` with `### en` and `### it`, commit. Push the commit to a branch (`git push origin HEAD:release-X.Y.Z`), not to main: installs read `VERSION` on main and would look for a release that is not there yet. If the online tests fail, read the log and fix the cause, also when a second run passes.
+2. `python3 scripts/sign_release.py --check` waits for the online tests (`--no-ci` for a fork without them), runs every test on this computer and notes the commit that passed. It needs no key and takes minutes.
+3. `python3 scripts/sign_release.py` (`--key <path>` for another key) signs, in seconds. It refuses a tree with uncommitted changes and a commit that step 2 has not passed, compares the release with the previous tag, prints the sensitive changes and asks whether they are intended, writes `release/MANIFEST` and `release/MANIFEST.sig`, checks the signature against the key that installs have now, and commits the two files.
+4. `git tag vX.Y.Z && git push origin HEAD:main && git push origin vX.Y.Z`, then `python3 scripts/ci_status.py` again: the release is done when the online tests of the tag have passed too. Installs read `VERSION` on main and download the tag's zip.
 
 ## Verify a release by hand
 
