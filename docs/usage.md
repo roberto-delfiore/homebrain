@@ -76,7 +76,7 @@ Each filler job ends by answering `SILENCE` unless it has something worth tellin
 | `USAGE_CHECK` | `1` | `0` turns off the readings, the model switch, the daily check and the filler jobs |
 | `CLAUDE_MODEL` | `auto` | `auto` (or empty): Sonnet for the chat, Opus for what matters. A model name fixes it |
 | `BACKGROUND_MODEL` | `sonnet` | Model for background and filler jobs that are not important, or `same` |
-| `SESSION_MAX_TOKENS` | `120000` | The chat resumes its session (2 hours, 8 turns) only while the last reply read less than this many tokens, input and cache; then a fresh session starts with the recent exchanges. `0` means no limit |
+| `SESSION_MAX_TOKENS` | `120000` | The chat resumes its session (55 minutes, 20 turns) only while the last reply read less than this many tokens, input and cache; then a fresh session starts with the recent exchanges. `0` means no limit |
 | `MODEL_SENSITIVE_WORDS`, `MODEL_SIMPLE_WORDS` | empty | More words, separated by a vertical bar, that make a message important or clearly simple |
 
 ## Limits of this

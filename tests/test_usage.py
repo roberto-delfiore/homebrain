@@ -261,8 +261,26 @@ class TestChoosingTheModel(unittest.TestCase):
             self.assertEqual(usage.pick_model("sort the old notes", {}, base, True, "haiku"), "haiku")
         self.assertFalse(usage.IMPORTANT.search("more information about the format"))
 
+    def test_shopping_and_searches_in_the_background_stay_off_opus(self):
+        saved = {k: getattr(usage, k) for k in ("SENSITIVE", "SIMPLE", "IMPORTANT", "JOB_IMPORTANT")}
+        self.addCleanup(lambda: [setattr(usage, k, v) for k, v in saved.items()])
+        usage.set_language("it")
+        pick = lambda t: usage.pick_model(t, {}, "auto", True, "sonnet")
+        for t in ("[filament] vuole una super offerta di filamento, massimo 20 euro",
+                  "[browser] idee regalo da stampare, dai un consiglio e confronta i modelli. Guida: browser.md",
+                  "[browser] find a good offer for a sofa and compare the prices",
+                  "[browser] cerca un ristorante. " + "x " * 200 + "non firmare nessun contratto"):
+            self.assertEqual(pick(t), "sonnet", t)
+        for t in ("[browser] compila la pratica INPS", "[mail] controlla il contratto di affitto",
+                  "[browser] prenota la visita: il medico chiede gli esami", "check the tax deadline"):
+            self.assertEqual(pick(t), "opus", t)
+        usage.add_words("sailing", jobs=True)  # the person's own words
+        self.assertEqual(pick("[browser] renew the sailing licence"), "opus")
+
     def test_the_language_brings_its_own_words(self):
         saved = usage.SENSITIVE, usage.SIMPLE, usage.IMPORTANT
+        job = usage.JOB_IMPORTANT
+        self.addCleanup(lambda: setattr(usage, "JOB_IMPORTANT", job))
         self.addCleanup(lambda: (setattr(usage, "SENSITIVE", saved[0]), setattr(usage, "SIMPLE", saved[1]),
                                  setattr(usage, "IMPORTANT", saved[2])))
         self.assertEqual(usage.pick_model("fai la guida dei contributi", {}, "auto", True, "sonnet"), "sonnet")

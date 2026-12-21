@@ -301,7 +301,8 @@ def read_only(line, vault):
     if is_python(words[0]) and len(plain) >= 2 and not any("PYTHON" in w for w in line[:len(line) - len(words)]):
         script = os.path.realpath(expand(plain[0], vault))
         if (script, plain[1]) in {(MEMORY, "search"), (MEMORY, "index"), (USAGE, "limits"), (USAGE, "report"),
-                                  (BROWSER, "open"), (BROWSER, "close"), (BROWSER, "status")}:
+                                  (BROWSER, "open"), (BROWSER, "close"), (BROWSER, "status"),
+                                  (BROWSER, "front")}:
             return True
     return False
 

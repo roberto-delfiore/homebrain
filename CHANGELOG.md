@@ -2,6 +2,16 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.8
+
+### en
+- Background jobs use the strongest model only when a mistake would be costly: health, contracts, taxes, official documents, bank payments, job applications. Searches, shopping, prices and gift ideas run on the lighter model, so the plan lasts longer.
+- The guard lets the assistant bring a frozen Chrome to the front, as 0.1.6 promised.
+
+### it
+- I lavori in background usano il modello più potente solo quando un errore costerebbe caro: salute, contratti, tasse, documenti ufficiali, pagamenti in banca, candidature. Ricerche, acquisti, prezzi e idee regalo girano sul modello più leggero, così il piano dura di più.
+- Il controllo lascia all'assistente portare in primo piano Chrome quando è bloccato, come promesso nella 0.1.6.
+
 ## 0.1.7
 
 ### en

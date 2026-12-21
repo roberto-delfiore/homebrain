@@ -237,7 +237,7 @@ def T(key, **values):
     # A fixed message in the language chosen at setup (LANGUAGE in .env, English when empty), see bot/texts.py
     return texts.t(LANGUAGE, key, **values)
 usage_lib.set_language(LANGUAGE)
-usage_lib.add_words(ENV.get("MODEL_SENSITIVE_WORDS", ""), ENV.get("MODEL_SIMPLE_WORDS", ""))
+usage_lib.add_words(ENV.get("MODEL_SENSITIVE_WORDS", ""), ENV.get("MODEL_SIMPLE_WORDS", ""), jobs=True)
 
 
 def log(name, line):
@@ -897,9 +897,10 @@ def long_job_note(background, key=""):
             "saying what you are doing and that you will write when it is done, then a `BACKGROUND: [key] <task>` "
             "line with everything the job needs. Every job that uses the browser has the key `browser`, so they "
             "run one at a time. When a job asked the person something and they answer, start it again with the "
-            "same key and the answer: it goes on from its progress note. When the job touches money, health, an "
-            "official document, a form or a payment, or needs careful reasoning, write `!` after the key "
-            "(`BACKGROUND: [key] ! <task>`): it then runs on the strongest model.")
+            "same key and the answer: it goes on from its progress note. When a mistake would be costly (health, a "
+            "contract, taxes, an official document or form, a bank payment, a job application), write `!` after the "
+            "key (`BACKGROUND: [key] ! <task>`): it then runs on the strongest model, which uses up the plan much "
+            "faster. Not for searches, prices, shopping, gifts, travel ideas or reading pages: those need no `!`.")
 
 
 def handoff_note():
@@ -1364,7 +1365,7 @@ def background(task):
                 log("runs.log", f"background skipped after a stop: {task[:200]}")
                 return
             os.makedirs(STATE + "/jobs", exist_ok=True)
-            log("runs.log", f"background started: {task[:200]}")
+            log("runs.log", f"background started{' (marked !)' if important else ''}: {task[:200]}")
             reply, tok = ask_claude(task, background=True, key=key, important=important)
         sent = reply.partition("\nBACKGROUND:")[0]
         deliver(sent, tok)
