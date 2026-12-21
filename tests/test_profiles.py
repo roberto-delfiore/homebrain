@@ -243,6 +243,14 @@ class TestProfileRuns(ProfileCase):
         self.assertIn("if it came out", bot.profile_note())
         self.assertEqual(bot.child_env()["AGENT_PROFILE_PRINT"], "1")
 
+    def test_scripts_only_when_switched_on(self):
+        bot = self.profile_bot()
+        self.assertNotIn("sandbox.py", bot.profile_note())
+        self.assertEqual(bot.child_env()["AGENT_PROFILE_SCRIPTS"], "0")
+        bot = self.profile_bot(extra={"PROFILE_SCRIPTS": "1"})
+        self.assertIn("sandbox.py", bot.profile_note())
+        self.assertEqual(bot.child_env()["AGENT_PROFILE_SCRIPTS"], "1")
+
     def test_photos_only_for_a_profile_that_has_them(self):
         bot = self.profile_bot()
         self.assertNotIn("photos.txt", bot.profile_note())

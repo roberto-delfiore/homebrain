@@ -55,7 +55,7 @@ DENY_REASONS = {
 # unguarded. say.py runs without asking (and say_count.json keeps its cap). The weekly self-review may edit prompts
 # and the soul, never these.
 CONFIG = re.compile(r"(?<!test_)guard\.py|telegram_listener\.py"
-                    r"|(?<!test_)(memory|night|chores|usage|fillers|voice|reflect|review|mailwatch|handoff|browser|portable)\.py|(?<!\w)say\.py"
+                    r"|(?<!test_)(memory|night|chores|usage|fillers|voice|reflect|review|mailwatch|handoff|browser|portable)\.py|(?<!\w)say\.py|bot/sandbox\.py"
                     r"|homebrain\.(bot|night|autosave|backup|heartbeat|reflect|review|mailwatch|awake)(\.[\w-]+)?\.plist"
                     r"|Library/LaunchAgents/"  # any LaunchAgent runs its program at login, outside the guard
                     r"|Start Menu/Programs/Startup|CurrentVersion/Run"  # the same on Windows
@@ -304,6 +304,8 @@ def read_only(line, vault):
                                   (BROWSER, "open"), (BROWSER, "close"), (BROWSER, "status"),
                                   (BROWSER, "front")}:
             return True
+        if script == SANDBOX and plain[1].endswith(".py"):
+            return True  # the system closes that script in; without a profile the helper refuses to run at all
     return False
 
 
@@ -699,6 +701,7 @@ def profile_from_env(env):
             "mcp": env.get("AGENT_PROFILE_MCP") == "1",
             "browser": env.get("AGENT_PROFILE_BROWSER") == "1",
             "print": env.get("AGENT_PROFILE_PRINT") == "1",
+            "scripts": env.get("AGENT_PROFILE_SCRIPTS") == "1",
             "photos": os.path.realpath(os.path.expanduser(env["AGENT_PROFILE_PHOTOS"]))
                       if env.get("AGENT_PROFILE_PHOTOS") else "",
             "servers": [s for s in str(env.get("AGENT_PROFILE_SERVERS", "")).split("\n")
@@ -768,13 +771,17 @@ def profile_path(path, cwd, prof, write=False, lister=False):
 INSTRUCTIONS = re.compile(r"^(claude|gemini|agents)(\.local)?\.md$|^soul.*\.md$|^\.mcp\.json$")
 # The only tools a profile has, besides the mcp ones switched on for it
 PROFILE_TOOLS = {"Read", "Edit", "Write", "MultiEdit", "NotebookEdit", "Glob", "Grep", "WebSearch", "WebFetch",
-                 "TodoWrite", "Bash", "BashOutput", "KillShell", "Agent", "Task", "ToolSearch"}
+                 "TodoWrite", "Bash", "BashOutput", "KillShell", "Agent", "Task", "ToolSearch",
+                 # how a subagent gives its result back to the session that started it, and to nobody else (seen
+                 # 2026-12-21: refused, so every search was written twice and its result lost)
+                 "SubagentHandback"}
 INTERPRETERS = re.compile(r"^(python[\d.]*|perl|ruby|node|osascript|php|swift|lua|tclsh|awk|gawk|jq)$")
 INDIRECT = re.compile(r"\$|[*?\[]")  # a variable or a wildcard can spell a path the guard does not see
 MEMORY = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bot", "memory.py"))
 USAGE = os.path.join(os.path.dirname(MEMORY), "usage.py")
 BROWSER = os.path.join(os.path.dirname(MEMORY), "browser.py")  # opens and closes Chrome for a browser task
 PRINTER = os.path.join(os.path.dirname(MEMORY), "printer.py")  # prints one PDF or image of the profile's own folder
+SANDBOX = os.path.join(os.path.dirname(MEMORY), "sandbox.py")  # runs one script of the profile, closed in by the system
 SAY = os.path.join(os.path.dirname(MEMORY), "say.py")  # one short progress line to the person's own chat
 PYTHON_CMD = re.compile(r"^(/usr/bin/)?python3(\.\d+)?$")
 
@@ -821,6 +828,19 @@ def printer_script(words, cwds, others):
         args = args[1:]
     return (len(args) == 2 and "$" not in args[1] and "`" not in args[1] and not args[1].startswith("-")
             and all(os.path.realpath(expand(args[0], c)) == PRINTER for c in cwds))
+
+
+def sandbox_script(words, cwds, others):
+    """True when the words run this install's sandbox.py with a script and plain arguments, and nothing else. The
+    system limits what the script reaches, from AGENT_PROFILE_DIR: so, as for the printer, no other command of the
+    line may name an AGENT_ variable."""
+    if not words or not is_python(words[0]) or any("PYTHON" in w or "AGENT_" in w for w in others):
+        return False
+    args = words[1:]
+    while args and args[0] in ("-I", "-B"):
+        args = args[1:]
+    return (len(args) >= 2 and not any("$" in a or "`" in a for a in args) and args[1].endswith(".py")
+            and all(os.path.realpath(expand(args[0], c)) == SANDBOX for c in cwds))
 
 
 def say_script(words, cwds, others):
@@ -922,7 +942,8 @@ def profile_bash(command, cwd, prof):
                         return found
         if memory_search(words, cwds, others) or say_script(words, cwds, others) or (
                 prof.get("browser") and browser_script(words, cwds, others)) or (
-                prof.get("print") and printer_script(words, cwds, others)):
+                prof.get("print") and printer_script(words, cwds, others)) or (
+                prof.get("scripts") and sandbox_script(words, cwds, others)):
             continue  # the memory search runs in the profile's own folder, so it only finds the profile's notes
         if INTERPRETERS.match(name) or (name in SHELLS and not any(re.match(r"^-[a-zA-Z]*c", a) for a in args)
                                         and any(not a.startswith("-") for a in args)):

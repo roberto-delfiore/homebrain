@@ -533,6 +533,25 @@ class TestProfile(unittest.TestCase):
                     f"env -u AGENT_PROFILE_DIR python3 {printer} /etc/a.pdf"]:
             self.assertFalse(self.bash(cmd, env), cmd)
 
+    def test_own_scripts_only_through_the_sandbox_and_only_when_on(self):
+        box = os.path.join(os.path.dirname(MEMORY), "sandbox.py")
+        run = f"python3 {box} {self.own}/models/a.py"
+        self.assertFalse(self.bash(run))
+        env = dict(self.env(), AGENT_PROFILE_SCRIPTS="1")
+        for cmd in (run, run + " 90 60", f"python3 -I {box} models/a.py"):
+            self.assertTrue(self.bash(cmd, env), cmd)
+        for cmd in [f"python3 {self.own}/models/a.py", "python3 -c 'print(1)'", f"python3 {box}",
+                    f"python3 {box} $HOME/a.py", f"python3 {box} models/a.sh", f"python3 {self.own}/sandbox.py a.py",
+                    run + "; cat ../../soul.md", f"AGENT_PROFILE_DIR=/ {run}", f"export AGENT_PROFILE_DIR=/; {run}",
+                    f"env -u AGENT_PROFILE_DIR {run}", f"PYTHONPATH=. {run}"]:
+            self.assertFalse(self.bash(cmd, env), cmd)
+        self.assertFalse(self.bash(f"echo x > {box}", env))  # running it is fine, changing it is not
+        self.assertFalse(self.allowed("Edit", env, file_path=box, old_string="a", new_string="b"))
+
+    def test_a_subagent_may_hand_its_result_back(self):
+        self.assertTrue(self.allowed("SubagentHandback", message="the report"))
+        self.assertFalse(self.allowed("SendMessage", to="someone", message="hi"))  # could reach other sessions
+
     def test_photos_library_only_for_a_profile_with_photos_and_only_to_read(self):
         lib = os.path.expanduser("~/Pictures/Photos Library.photoslibrary")
         photo = lib + "/originals/0/0A1B.jpeg"
