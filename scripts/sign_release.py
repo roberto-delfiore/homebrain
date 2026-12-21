@@ -33,6 +33,10 @@ def main():
         sys.exit("The working tree is not clean: commit or stash first, the manifest must match the commit.")
     if not os.path.isfile(key):
         sys.exit(f"No key at {key}: see docs/release.md")
+    print("Running the tests: a release that fails them is not signed.", flush=True)
+    if subprocess.run(["bash", os.path.join(ROOT, "scripts", "test.sh")],
+                      env={**os.environ, "PYTHON": sys.executable}).returncode:
+        sys.exit("Not signed: the tests fail.")
     keygen = update.find_ssh_keygen() or sys.exit("ssh-keygen not found")
     version = update.local_version(ROOT) or sys.exit("VERSION is missing or not X.Y.Z")
     tags = [t for t in git("tag", "--list", "v*", "--sort=-v:refname").splitlines() if t != "v" + version]

@@ -29,7 +29,7 @@ While that file has no key line, installs never update automatically.
 ## Making a release
 
 1. Set `VERSION`, add the `## X.Y.Z` section to `CHANGELOG.md` with `### en` and `### it`, commit. `make test` must pass.
-2. `python3 scripts/sign_release.py` (`--key <path>` for another key). It refuses a tree with uncommitted changes, compares the release with the previous tag, prints the sensitive changes and asks whether they are intended, writes `release/MANIFEST` and `release/MANIFEST.sig`, checks the signature against the key that installs have now, and commits the two files.
+2. `python3 scripts/sign_release.py` (`--key <path>` for another key). It refuses a tree with uncommitted changes, runs every test and signs nothing if one fails, compares the release with the previous tag, prints the sensitive changes and asks whether they are intended, writes `release/MANIFEST` and `release/MANIFEST.sig`, checks the signature against the key that installs have now, and commits the two files.
 3. `git tag vX.Y.Z && git push && git push origin vX.Y.Z`. Installs read `VERSION` on main and download the tag's zip.
 
 ## Verify a release by hand
