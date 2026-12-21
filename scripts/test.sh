@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 PY="${PYTHON:-python3}"
 "$PY" -B -I -c 'import sys
 for f in sys.argv[1:]:
-    compile(open(f).read(), f, "exec")' install.py bot/*.py automations/*.py hooks/guard.py scripts/sign_release.py
+    compile(open(f).read(), f, "exec")' install.py bot/*.py automations/*.py hooks/guard.py scripts/*.py
 for f in install.sh uninstall.sh add-profile.sh scripts/get.sh; do sh -n "$f"; done
 
 # The tests never read your own .env (an installed copy has one): settings come only from what each test sets.

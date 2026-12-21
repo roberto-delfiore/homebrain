@@ -2,13 +2,13 @@
 """Signs a release: writes release/MANIFEST (version, declared sensitive changes, sha256 of every file) and
 release/MANIFEST.sig, then commits them. Steps and key handling: docs/release.md.
 
-    python3 scripts/sign_release.py [--key ~/.ssh/homebrain_release] [--yes] [--no-commit]
+    python3 scripts/sign_release.py [--key ~/.ssh/homebrain_release] [--yes] [--no-commit] [--no-ci]
 """
 import argparse, io, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "bot"))
-import update  # noqa: E402
+sys.path[:0] = [os.path.join(ROOT, "bot"), os.path.join(ROOT, "scripts")]
+import ci_status, update  # noqa: E402,E401
 
 
 def git(*args, raw=False):
@@ -27,12 +27,15 @@ def main():
     ap.add_argument("--key", default="~/.ssh/homebrain_release", help="private key (default %(default)s)")
     ap.add_argument("--yes", action="store_true", help="declare the sensitive changes without asking")
     ap.add_argument("--no-commit", action="store_true", help="write the two files, do not commit them")
+    ap.add_argument("--no-ci", action="store_true", help="sign without the online tests (a fork without them)")
     a = ap.parse_args()
     key = os.path.expanduser(a.key)
     if git("status", "--porcelain"):
         sys.exit("The working tree is not clean: commit or stash first, the manifest must match the commit.")
     if not os.path.isfile(key):
         sys.exit(f"No key at {key}: see docs/release.md")
+    if not a.no_ci and not ci_status.wait(git("rev-parse", "HEAD"), 15):
+        sys.exit("Not signed: push this commit to a branch and wait until its online tests pass.")
     print("Running the tests: a release that fails them is not signed.", flush=True)
     if subprocess.run(["bash", os.path.join(ROOT, "scripts", "test.sh")],
                       env={**os.environ, "PYTHON": sys.executable}).returncode:
@@ -76,7 +79,8 @@ def main():
         return
     git("add", update.MANIFEST, update.SIGNATURE)
     git("commit", "-q", "-m", f"Release {version}")
-    print(f"Committed. Now: git tag v{version} && git push && git push origin v{version}")
+    print(f"Committed. Now: git tag v{version} && git push origin HEAD:main && git push origin v{version} && "
+          "python3 scripts/ci_status.py")
 
 
 if __name__ == "__main__":

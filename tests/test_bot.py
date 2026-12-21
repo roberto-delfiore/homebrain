@@ -25,17 +25,20 @@ OWNER = 4242
 def load_bot(vault, claude_bin, extra=None):
     # The bot reads its settings when it is imported, so each test imports a fresh copy
     env = {"TELEGRAM_BOT_TOKEN": "123:test", "TELEGRAM_CHAT_ID": str(OWNER), "VAULT_DIR": vault,
-           "CLAUDE_BIN": claude_bin, "KEEP_AWAKE": "off"}
+           "CLAUDE_BIN": claude_bin}
     env.update(extra or {})
     with mock.patch.dict(os.environ, env):
         sys.modules.pop("telegram_listener", None)
-        return importlib.import_module("telegram_listener")
+        bot = importlib.import_module("telegram_listener")
+    bot.ENV["KEEP_AWAKE"] = "off"  # read from the .env file only, and main() would start a thread that never ends
+    return bot
 
 
 class BotCase(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(self.wait_for_threads, set(threading.enumerate()))  # runs before the folder is removed
         self.vault = os.path.join(self.tmp.name, "vault")
         os.makedirs(self.vault)
         self.fake = os.path.join(self.tmp.name, "claude")
@@ -51,6 +54,14 @@ class BotCase(unittest.TestCase):
         self.sent = []
         self.bot.send = lambda text, **kw: self.sent.append((text, kw))
         self.bot.BUBBLES = False  # one message per reply keeps most tests simple, TestFoundations turns it back on
+
+    def wait_for_threads(self, before):
+        # A thread of the bot that is still writing while the folder is removed makes the removal fail, now and then
+        # (seen 2026-12-21 in the online tests: "Directory not empty")
+        end = time.time() + 20
+        for t in set(threading.enumerate()) - before:
+            t.join(max(0, end - time.time()))
+            self.assertFalse(t.is_alive(), f"{t.name} still running at the end of the test")
 
     def fake_calls(self):
         try:
@@ -900,9 +911,24 @@ class TestChatFilter(BotCase):
         self.bot.api = fake_api
         self.bot.Typing = mock.MagicMock()
         self.bot.handle = lambda text: seen.append(text) or True
+        self.bot.update_tick = lambda: None  # it would look for a new version on the network
+        jobs = []
+
+        class Jobs(self.bot.queue.Queue):
+            def __init__(self):
+                super().__init__()
+                jobs.append(self)
+
+            def get(self, *args, **kw):
+                item = super().get(*args, **kw)
+                if item is None:
+                    raise SystemExit  # ends the worker thread, which otherwise waits for messages for ever
+                return item
+
         old_umask = os.umask(0o022)
         self.addCleanup(os.umask, old_umask)
-        with mock.patch.object(self.bot.sys, "exit", side_effect=SystemExit):
+        with mock.patch.object(self.bot.sys, "exit", side_effect=SystemExit), \
+                mock.patch.object(self.bot.queue, "Queue", Jobs):
             with self.assertRaises(SystemExit):
                 self.bot.main()
         self.umask_after = os.umask(old_umask)
@@ -910,6 +936,7 @@ class TestChatFilter(BotCase):
             if seen:
                 break
             time.sleep(0.05)
+        jobs[0].put(None)
         return seen
 
     def msg(self, uid, chat, text, n):
