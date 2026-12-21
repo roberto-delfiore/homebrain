@@ -163,7 +163,7 @@ USAGE = VAULT + "/.agent/telegram"
 # cache again, which costs more than a new session (seen 2026-12-20: cache writes were 57% of the bot's cost).
 HOT_SECONDS = 55 * 60
 MAX_TURNS = 20
-# ...and while its last run read less than this many tokens (input and cache): a resumed session grows with every
+# ...and while its context is below this many tokens (usage.context_size): a resumed session grows with every
 # turn, and past this size each reply gets slow and costly (seen 2026-12-06: ~380k tokens a run, 4 minutes a reply)
 SESSION_MAX_TOKENS = int(ENV.get("SESSION_MAX_TOKENS") or 0) if (ENV.get("SESSION_MAX_TOKENS") or "").isdigit() \
     else 120000
@@ -188,6 +188,8 @@ if BROWSER and not PROFILE_MCP:
 NO_TOOLS = "mcp__claude_ai_Gmail__send_message mcp__claude_ai_Gmail__reply mcp__claude_ai_Gmail__forward".split()
 SEND_TOOL = "mcp__claude_ai_Gmail__send_message"
 HOOK_SETTINGS = portable.hook_settings(os.path.join(REPO, "hooks", "guard.py"), APPROVAL_TTL)
+if PROFILE:
+    HOOK_SETTINGS = portable.without_owner_notes(HOOK_SETTINGS, VAULT)
 MAX_FILE = 50 * 1024 * 1024  # Telegram limit for files sent by a bot
 # Network trouble is normal on a laptop. Uploads and downloads are retried with these pauses (seconds), and an
 # attachment that still does not arrive is tried again every RETRY_EVERY seconds, RETRY_TRIES times (3 hours).
@@ -668,6 +670,8 @@ def profile_note():
     vault = {"none": "You cannot use the shared vault, only your own folder.",
              "read": f"The shared vault is at {VAULT}: you may read it with absolute paths but not change it.",
              "write": f"The shared vault is at {VAULT}: you may read and edit it with absolute paths."}[PROFILE_VAULT]
+    if PROFILE_VAULT != "none":  # it is not loaded by itself for a profile, see portable.without_owner_notes
+        vault += " If you do not know where something is there, its CLAUDE.md lists where things are."
     lang = texts.language_name(LANGUAGE)
     return ((f"\n\nALWAYS write to this person in {lang}, every message, even when these instructions, your notes or "
              "the tools are in English." if lang else "")
@@ -1047,6 +1051,8 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
             finally:
                 LOGIN_FALLBACK.on = False
         raise RuntimeError("claude is not logged in: run `claude` once in a terminal and log in")
+    total_cost = d.get("total_cost_usd") or 0  # of the whole session when it was resumed: the ledger wants this run
+    d["total_cost_usd"] = usage_lib.run_cost(total_cost, sess.get("cost") if hot else 0)
     if escalate and reply.strip().strip(".`*") == "ESCALATE":
         # Sonnet saw that this message needs more: the same message again, on Opus. Nothing is sent or saved
         # for the first run, only its cost in the ledger.
@@ -1058,11 +1064,9 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         return ask_claude("/opus " + original, background, key, retry)
     if not background:
         with open(sess_file, "w") as f:
-            u = d.get("usage") or {}
             json.dump({"id": d.get("session_id", ""), "last": time.time(), "model": model,
                        "turns": (sess.get("turns", 0) if hot else 0) + 1,
-                       "context": sum(u.get(k) or 0 for k in ("input_tokens", "cache_read_input_tokens",
-                                                              "cache_creation_input_tokens"))}, f)
+                       "context": usage_lib.context_size(d), "cost": total_cost}, f)
     with open(STATE + "/chat.jsonl", "a") as f:
         f.write(json.dumps({"t": time.time(), "ts": f"{datetime.now():%Y-%m-%d %H:%M}",
                             "user": ("[background job] " if background else "") + text, "claude": reply}) + "\n")

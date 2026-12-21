@@ -82,7 +82,7 @@ If one person uses most of the plan, you see it there, and can change `BACKGROUN
 ## Honest limits
 
 - This is the same kind of safety net as the rest of `guard.py`: it reads paths in tool calls and shell commands. That is why a profile cannot run scripts or inline code (`python3 -c`, `perl -e`, `bash file.sh`, `osascript`, `awk`, `jq`; only the bot's memory search) and cannot write a path with a variable or a wildcard (`$D/notes`, `.agen?/`): those could open files the guard never sees. Some roundabout way may still exist. For a person you do not fully trust, use `PROFILE_VAULT=none`, `PROFILE_ACTIONS=deny` and keep anything private out of the folders they can name. For someone you trust, such as a family member, it is a reasonable level.
-- `CLAUDE.md` at the root of the vault is read by Claude Code for everyone whose folder is inside the vault. Keep personal facts in notes, not in that file.
+- The `CLAUDE.md` at the root of the vault, your own `~/.claude/CLAUDE.md` and your Claude Code memory are not loaded into a profile's sessions: rules a profile needs go in its own `CLAUDE.md` or `chat.md`. With `PROFILE_VAULT=read` or `write` the vault's `CLAUDE.md` can still be opened like any other shared note, so keep personal facts out of it.
 - Telegram is not end-to-end encrypted, and the messages of every profile go to Anthropic, as for the owner.
 - The profile's bot, its nightly tidy-up and your own session all use the same plan. Three people chatting at once means a faster week.
 - A profile can have its own extensions only through the shared `.agent/extensions/`: they load for everybody, and read `bot.PROFILE` to tell who is talking.

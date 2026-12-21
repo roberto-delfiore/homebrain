@@ -285,6 +285,23 @@ def prompt_note(st, switched):
 
 # ---- the ledger ----
 
+def context_size(d):
+    # How big the session is: what the last request of the run read. `usage` adds up every step of the run, so a reply
+    # with two tool calls counts the same context three times (seen 2026-12-21: sessions of ~50k tokens looked over
+    # 120k and were closed, one new session in three, each writing its context into the cache again).
+    u = d.get("usage") or {}
+    steps = [s for s in u.get("iterations") or [] if isinstance(s, dict)]
+    return sum((steps[-1] if steps else u).get(k) or 0
+               for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+
+
+def run_cost(total, before):
+    # With --resume claude reports the cost of the whole session so far, not of this run (seen 2026-12-21: a run with
+    # no tokens cost as much as the one before it). `before` is the total after the previous run. A smaller total
+    # means a claude that counts each run alone.
+    return total - before if before and total >= before else total
+
+
 def record(state, who, model, d, key="", profile=""):
     # `d` is the JSON that `claude -p --output-format json` printed. The weight is the list price of the run:
     # cache reads weigh little, cache writes and Opus weigh a lot, so it follows the plan limits better than tokens.

@@ -836,6 +836,25 @@ class TestLongJobs(BotCase):
         self.bot.handle("once more")
         self.assertIn("--resume", self.fake_calls()[-1]["args"])
 
+    def test_a_reply_with_many_steps_does_not_make_the_session_look_big(self):
+        # `usage` adds up every step of the run, the last iteration is the real size of the session
+        self.bot.SESSION_MAX_TOKENS = 120000
+        step = {"input_tokens": 2, "cache_read_input_tokens": 50000, "cache_creation_input_tokens": 1000}
+        usage = {**{k: v * 3 for k, v in step.items()}, "output_tokens": 5, "iterations": [step]}
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_USAGE": json.dumps(usage)}):
+            self.bot.handle("hello")
+        self.assertEqual(json.load(open(self.bot.STATE + "/session.json"))["context"], 51002)
+        self.bot.handle("again")
+        self.assertIn("--resume", self.fake_calls()[-1]["args"])
+
+    def test_the_ledger_gets_the_cost_of_the_run_not_of_the_resumed_session(self):
+        for total in ("0.15", "0.18", "0.18", "0.05"):  # the last one: a claude that counts each run alone
+            with mock.patch.dict(os.environ, {"FAKE_CLAUDE_COST": total}):
+                self.bot.handle("hello")
+        self.bot.handle("/new hello")  # a new session starts from zero
+        costs = [json.loads(l)["cost"] for l in open(self.bot.USAGE + "/ledger.jsonl")]
+        self.assertEqual(costs, [0.15, 0.03, 0, 0.05, 0.01])
+
     def test_stop_ends_running_and_queued_jobs_but_not_fillers(self):
         self.assertEqual(self.bot.stop_background(), 0)  # nothing running: "stop" goes to the chat as usual
         running, filler = mock.Mock(), mock.Mock()

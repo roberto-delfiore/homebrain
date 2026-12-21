@@ -128,6 +128,29 @@ class TestProfileRuns(ProfileCase):
         self.assertEqual(call["profile_env"]["AGENT_PROFILE_BROWSER"], "1")
         self.assertEqual(call["profile_env"]["AGENT_PROFILE_MCP"], "0")
 
+    def test_the_owners_notes_are_not_loaded_into_a_profile(self):
+        bot = self.profile_bot(extra={"PROFILE_VAULT": "read"})
+        for background in (False, True):
+            bot.ask_claude("hello", background=background)
+            args = self.last_call()["args"]
+            settings = json.loads(args[args.index("--settings") + 1])
+            self.assertIn(self.vault.replace("\\", "/") + "/CLAUDE.md", settings["claudeMdExcludes"])
+            self.assertTrue(any(f.endswith("/.claude/CLAUDE.md") for f in settings["claudeMdExcludes"]))
+            self.assertFalse([f for f in settings["claudeMdExcludes"] if "/profiles/" in f])  # their own stays
+            self.assertIs(settings["autoMemoryEnabled"], False)
+            self.assertIn("guard.py", json.dumps(settings["hooks"]))  # the guard is still there
+            self.assertIn("its CLAUDE.md lists where things are", args[1])
+        bot = self.profile_bot(extra={"PROFILE_VAULT": "none"})
+        bot.ask_claude("hello")
+        self.assertNotIn("its CLAUDE.md lists", self.last_call()["args"][1])
+
+    def test_the_owner_keeps_the_notes_and_the_memory(self):
+        self.bot.ask_claude("hello")
+        args = self.last_call()["args"]
+        settings = json.loads(args[args.index("--settings") + 1])
+        self.assertNotIn("claudeMdExcludes", settings)
+        self.assertNotIn("autoMemoryEnabled", settings)
+
     def test_without_settings_no_browser_and_no_servers(self):
         for extra in ({}, {"BROWSER": "1"}, {"PROFILE_BROWSER": "1"}):
             bot = self.profile_bot(extra=extra)
@@ -327,6 +350,9 @@ class TestProfileNight(unittest.TestCase):
                          ("none", "deny", "0"))
         self.assertEqual(os.path.realpath(env["AGENT_PROFILE_DIR"]), os.path.realpath(self.home))
         self.assertIn("my dentist", call["args"][1])  # the shared night.md is the fallback template
+        settings = json.loads(call["args"][call["args"].index("--settings") + 1])
+        self.assertIn("claudeMdExcludes", settings)
+        self.assertIn("guard.py", json.dumps(settings["hooks"]))
         self.assertTrue(os.path.exists(self.home + "/.agent/telegram/night.log"))
 
     def test_profile_night_is_charged_to_the_owners_ledger_and_obeys_the_shared_limits(self):

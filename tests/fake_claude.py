@@ -36,5 +36,6 @@ if os.environ.get("FAKE_CLAUDE_NO_LOGIN") and not os.environ.get("CLAUDE_CODE_OA
 reply = os.environ.get("FAKE_CLAUDE_REPLY", "Hello from the fake claude.")
 if "--model" in args and args[args.index("--model") + 1] == "sonnet" and os.environ.get("FAKE_CLAUDE_SONNET_REPLY"):
     reply = os.environ["FAKE_CLAUDE_SONNET_REPLY"]  # the small model answers differently (ESCALATE)
-print(json.dumps({"result": reply, "session_id": "fake-session-1",
-                  "usage": {"input_tokens": 10, "output_tokens": 5}, "total_cost_usd": 0.01}))
+usage = json.loads(os.environ.get("FAKE_CLAUDE_USAGE") or '{"input_tokens": 10, "output_tokens": 5}')
+print(json.dumps({"result": reply, "session_id": "fake-session-1", "usage": usage,
+                  "total_cost_usd": float(os.environ.get("FAKE_CLAUDE_COST") or 0.01)}))

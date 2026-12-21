@@ -224,6 +224,7 @@ class TestReflect(FakeClaudeCase):
         self.assertEqual(os.path.realpath(call["cwd"]), os.path.realpath(home))
         self.assertIn("playful", self.prompt())
         self.assertNotIn("Calm, a bit dry", self.prompt())
+        self.assertIn("claudeMdExcludes", call["args"][call["args"].index("--settings") + 1])
         self.assertTrue(os.path.exists(os.path.join(home, ".agent", "telegram", "notebook.md")))
         self.assertFalse(os.path.exists(self.notebook))
         ledger = open(os.path.join(self.state, "ledger.jsonl")).read()

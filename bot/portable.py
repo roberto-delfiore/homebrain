@@ -52,6 +52,21 @@ def hook_settings(script, timeout):
     return json.dumps({"hooks": {"PreToolUse": [{"matcher": "*", "hooks": [hook]}]}})
 
 
+def without_owner_notes(settings, vault):
+    """The same --settings JSON for a run of a profile: Claude Code does not load the owner's notes into it.
+
+    A profile's folder is inside the vault, so Claude Code adds the vault's CLAUDE.md, the owner's own
+    ~/.claude/CLAUDE.md and the index of the owner's auto memory to every session of the profile: text about somebody
+    else, ~7.5k tokens each time (seen 2026-12-21). The profile's own CLAUDE.md is still loaded."""
+    d = json.loads(settings or "{}")
+    files = [os.path.join(os.path.expanduser("~"), ".claude", "CLAUDE.md")]
+    for root in dict.fromkeys((os.path.abspath(vault), os.path.realpath(vault))):
+        files += [os.path.join(root, *f) for f in (("CLAUDE.md",), ("CLAUDE.local.md",), (".claude", "CLAUDE.md"))]
+    d["claudeMdExcludes"] = [f.replace("\\", "/") for f in files]
+    d["autoMemoryEnabled"] = False
+    return json.dumps(d)
+
+
 def new_group():
     """Popen options that start a child in its own process group, so kill_tree reaches its children too."""
     if windows():

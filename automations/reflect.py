@@ -195,6 +195,8 @@ def run(vault, claude_bin, model, env, now=None, profile="", shared=""):
                           "\n\n".join(entries(read(notebook))[-READ_BACK:])[-NOTEBOOK_CHARS:], when, may_tell)
     prompt += night.with_language((env or {}).get("LANGUAGE", ""))
     cmd = [claude_bin, "-p", prompt, "--output-format", "json", "--tools", ""]
+    if profile:
+        cmd += ["--settings", night.load_lib("portable").without_owner_notes("", shared)]
     if model:
         cmd += ["--model", model]
     run_env = dict(os.environ)

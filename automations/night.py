@@ -158,6 +158,8 @@ def run(vault, claude_bin, model, now=None, profile="", shared="", dream_days="3
                           sent_by_automations(os.path.join(state, "sent.jsonl"), since), flags)
     prompt += with_language(language)
     guard = load_lib("portable").hook_settings(os.path.join(ROOT, "hooks", "guard.py"), 60)
+    if profile:
+        guard = load_lib("portable").without_owner_notes(guard, shared)
     cmd = [claude_bin, "-p", prompt, "--output-format", "json", "--allowedTools", *TOOLS, "--settings", guard]
     if model:
         cmd += ["--model", model]

@@ -2,6 +2,18 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.9
+
+### en
+- A conversation stays open longer. The bot measured a session by adding up every step of a reply, so it often closed a small one as if it were too big and started again from zero, writing everything into the cache again. Now it looks at the real size.
+- `/usage` counts the cost of each message correctly: when a conversation went on, the cost of the earlier messages was counted again, so the chat looked more expensive than it was.
+- A family profile no longer loads the owner's `CLAUDE.md` and Claude Code memory in every session: less of your text in their chat, and about 7,000 tokens less each time. If a profile relied on a rule written there, copy it into the profile's own `CLAUDE.md`.
+
+### it
+- Una conversazione resta aperta più a lungo. Il bot misurava una sessione sommando tutti i passaggi di una risposta, così spesso ne chiudeva una piccola come se fosse troppo grande e ripartiva da zero, riscrivendo tutto nella cache. Ora guarda la dimensione reale.
+- `/usage` conta bene il costo di ogni messaggio: quando una conversazione continuava, il costo dei messaggi precedenti veniva contato di nuovo, e la chat sembrava più cara di quanto fosse.
+- Un profilo di famiglia non carica più a ogni sessione il `CLAUDE.md` e la memoria di Claude Code del titolare: meno testi tuoi nella sua chat, e circa 7.000 token in meno ogni volta. Se un profilo contava su una regola scritta lì, copiala nel `CLAUDE.md` del profilo.
+
 ## 0.1.8
 
 ### en
