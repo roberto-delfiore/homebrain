@@ -894,6 +894,110 @@ class TestLongJobs(BotCase):
         self.assertIn("fermati", self.bot.STOP_WORDS)
         self.assertIn("aspetta", self.bot.STOP_WORDS)
 
+    def queue_jobs(self, tasks, running="", first_reply="first answer"):
+        # Start `running`, add `tasks` while it works, let everything finish. Returns what claude was asked.
+        asked, started, go = [], self.bot.threading.Event(), self.bot.threading.Event()
+
+        def fake_ask(text, background=False, key="", important=False, **kw):
+            asked.append((text, important))
+            if len(asked) == 1:
+                started.set()
+                go.wait(10)
+                return first_reply, 1
+            if "FAIL" in text:
+                raise RuntimeError("broken")
+            return "last answer", 1
+
+        self.bot.ask_claude = fake_ask
+        threads = []
+        for i, task in enumerate([running] + tasks):
+            with self.bot.bg_lock:
+                self.bot.bg_jobs[0] += 1
+            threads.append(self.bot.threading.Thread(target=self.bot.background, args=(task,)))
+            threads[-1].start()
+            if i == 0:
+                self.assertTrue(started.wait(10))
+            else:
+                end = time.time() + 10
+                while self.bot.bg_asked[0] < i + 1 and time.time() < end:
+                    time.sleep(0.01)
+        go.set()
+        for t in threads:
+            t.join(10)
+        self.assertEqual((self.bot.bg_jobs[0], self.bot.bg_asked[0]), (0, 0))
+        return asked
+
+    def test_requests_added_while_a_job_runs_become_one_job_and_one_answer(self):
+        asked = self.queue_jobs(["[mixer] budget 185", "[mixer] ! budget 250"], "[mixer] find a mixer")
+        self.assertEqual(len(asked), 2)
+        text, important = asked[1]
+        self.assertLess(text.index("budget 185"), text.index("budget 250"))
+        self.assertIn("first answer", text)  # the outdated answer goes to the next job, not to the person
+        self.assertTrue(important)
+        self.assertEqual([t for t, _ in self.sent], ["last answer"])
+        self.assertEqual((self.bot.bg_waiting, self.bot.bg_held), ({}, {}))
+
+    def test_a_held_answer_is_not_lost_when_the_next_job_fails(self):
+        self.queue_jobs(["[mixer] FAIL"], "[mixer] find a mixer")
+        self.assertEqual([t for t, _ in self.sent], ["first answer", self.bot.T("background_error")])
+        self.assertIn("first answer", open(self.bot.STATE + "/job_done").read())
+
+    def test_browser_jobs_and_other_keys_are_not_joined(self):
+        asked = self.queue_jobs(["[browser] book the hotel"], "[browser] check in")
+        self.assertEqual([t for t, _ in asked], ["[browser] check in", "[browser] book the hotel"])
+        self.assertEqual([t for t, _ in self.sent], ["first answer", "last answer"])
+
+    def test_offline_claude_is_tried_again_and_never_shown(self):
+        line = "API Error: No internet route \u2014 check your connection or VPN (EHOSTUNREACH)"
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": line, "FAKE_CLAUDE_ERROR": "1"}), \
+                mock.patch.object(self.bot.time, "sleep") as sleep:
+            self.bot.handle("hello")
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [20, 90])
+        self.assertEqual(len(self.fake_calls()), 3)
+        self.assertEqual([t for t, _ in self.sent], [self.bot.T("net_lost")])
+
+    def test_stop_during_the_pause_before_a_retry_ends_the_job(self):
+        def stop_now(seconds):
+            self.bot.stop_background()
+
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "API Error: Unable to connect", "FAKE_CLAUDE_ERROR": "1"}), \
+                mock.patch.object(self.bot.time, "sleep", stop_now):
+            self.bot.bg_jobs[0] += 1
+            self.bot.background("[mixer] find a mixer")
+        self.assertEqual(len(self.fake_calls()), 1)
+        self.assertEqual(self.sent, [])
+
+    def test_a_reply_stopped_before_the_person_read_it_is_marked(self):
+        self.bot.bg_asked[0] = 1
+        self.bot.bg_held["mixer"] = "first answer"
+        self.bot.stop_background()
+        self.bot.bg_asked[0] = 0
+        note = open(self.bot.STATE + "/job_done").read()
+        self.assertIn("NOT sent", note)
+        self.assertIn("first answer", note)
+
+    def test_offline_after_some_work_is_not_repeated(self):
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "API Error: Unable to connect", "FAKE_CLAUDE_ERROR": "1",
+                                          "FAKE_CLAUDE_TURNS": "4"}):
+            self.bot.handle("hello")
+        self.assertEqual(len(self.fake_calls()), 1)
+        self.assertEqual([t for t, _ in self.sent], [self.bot.T("net_lost")])
+
+    def test_history_shows_the_reply_and_not_the_thread_line(self):
+        with open(self.bot.STATE + "/chat.jsonl", "w") as f:
+            f.write(json.dumps({"t": time.time(), "ts": "2026-12-21 23:04", "user": "3.5 kilos of flour",
+                                "claude": "THREAD: " + "mixer | " * 120 + "\nVOICE: Clear, only flour."}) + "\n")
+        history = self.bot.recent_chat()
+        self.assertIn("Clear, only flour.", history)
+        self.assertNotIn("THREAD:", history)
+
+    def test_a_hot_session_does_not_get_the_fixed_notes_again(self):
+        self.bot.handle("hello")
+        self.bot.handle("and now?")
+        first, second = (c["args"][1] for c in self.fake_calls())
+        self.assertIn("Long jobs:", first)
+        self.assertNotIn("Long jobs:", second)
+
 
 class TestChatFilter(BotCase):
     def run_main_with(self, updates):

@@ -71,7 +71,7 @@ They live in a small JSON file, `.agent/telegram/scheduled.json` inside the vaul
 A chat that forgets everything after two hours is not an assistant. Three things fix that, all plain files in `.agent/telegram/` inside the vault (git ignores them):
 
 - Every night at 23:00 `automations/night.py` reads the day's exchanges and gives them to one headless Claude session. It files lasting facts into the right notes, fixes notes that the chat got wrong, writes the day into `diary.md` (with week and month summaries) and lists the promises the agent made in `commitments.md`. With no new exchanges it exits without calling the model.
-- A new conversation starts with the diary, the thread of the moment (the agent writes it itself with a `THREAD:` line) and the open commitments, so a restart loses nothing.
+- A new conversation starts with the diary, the thread of the moment (the agent writes it itself with a `THREAD:` line) and the open commitments (a late one stays for 14 days), so a restart loses nothing.
 - `python3 bot/memory.py search "words"` is a full text search (SQLite FTS5, no embeddings, no extra install) over past chats, the diary and every note in the vault. Claude runs it when you ask about something old.
 
 ## Character

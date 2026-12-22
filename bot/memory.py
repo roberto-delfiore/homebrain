@@ -21,6 +21,7 @@ THREAD_CHARS = 1500
 NOTEBOOK_CHARS = 1500
 NOTEBOOK_ENTRIES = 3
 MAX_COMMITMENTS = 15
+COMMITMENT_DAYS = 14  # a promise overdue by more than this is not shown: old ones took the place of the new
 SKIP_DIRS = {"05_archive", "node_modules"}
 
 
@@ -77,7 +78,9 @@ def context(state, today=None):
         out += ("\n\nYour own recent thoughts (you wrote them between messages, or dreamed them at night). Use them if "
                 "it comes naturally, do not quote them as a file:\n" + thoughts)
     open_items = [l.strip() for l in read(os.path.join(state, "commitments.md")).splitlines()
-                  if l.startswith("- ") and l.rstrip().endswith("open")]
+                  if l.startswith("- ") and re.search(r"\| open( \(late\))?\s*$", l)]
+    oldest = f"{(today or date.today()) - timedelta(days=COMMITMENT_DAYS):%Y-%m-%d}"
+    open_items = [l for l in open_items if not re.match(r"- \d{4}-\d\d-\d\d", l) or l[2:12] >= oldest]
     if open_items:
         out += ("\n\nYour open commitments (promised in chat, keep them; if one is late, catch up naturally):\n"
                 + "\n".join(open_items[-MAX_COMMITMENTS:]))

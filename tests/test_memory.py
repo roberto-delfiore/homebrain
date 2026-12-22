@@ -92,6 +92,16 @@ class TestContext(VaultCase):
         self.assertIn("send the quote summary", out)
         self.assertNotIn("call the plumber", out)
 
+    def test_late_commitments_are_shown_until_they_are_too_old(self):
+        self.write(".agent/telegram/commitments.md",
+                   "- 2026-11-10 | call the garage | open (late)\n- 2026-11-09 | send the photo (late) | open\n"
+                   "- 2026-10-02 | an old promise (late) | open\n- 2026-11-11 | not needed | dropped\n")
+        out = memory.context(self.state, today=date(2026, 11, 12))
+        self.assertIn("call the garage", out)
+        self.assertIn("send the photo", out)
+        self.assertNotIn("an old promise", out)
+        self.assertNotIn("not needed", out)
+
     def test_save_thread_rewrites_the_whole_file(self):
         memory.save_thread(self.state, "car service | waiting for the garage | calm")
         memory.save_thread(self.state, "holiday | choosing dates")

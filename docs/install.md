@@ -143,7 +143,7 @@ A skipped version is written to `logs/errors.log` (in the vault's `.agent/telegr
 
 1. in a git clone `git merge --ff-only` of exactly the checked commit, compiles and self-checks, and goes back with `git reset --keep` if the check fails;
 2. otherwise the very zip it checked is unpacked into a folder next to the install, every `.py` compiled, the new listener started once with `--selftest` and your current `.env`; the current code is copied to `<install>-backup-<old version>`, then the new files over the install. Files that are not in the release are never touched: `.env`, `.env.<name>`, `logs`, anything you added;
-3. the profiles' bots restart through their services and the bot exits, so its own service starts the new code. After the restart the assistant tells you in a couple of sentences, in its own words, what it learned (from `CHANGELOG.md`, in your language); if that run fails it says "Updated to version X.Y.Z".
+3. the profiles' bots restart through their services and the bot exits, so its own service starts the new code. After the restart every assistant, those of the profiles too, tells its person in a couple of sentences, in its own words, what it learned (from `CHANGELOG.md`, in their language; also after a `git pull`); if that run fails it says "Updated to version X.Y.Z".
 
 If any step fails, the old version stays and the chat says why. A bot started by hand (not as a service) stops after an update: start it again. On Windows the small task wrapper (`automations/service.py run`) keeps running the old copy of itself until the next logon or `install.py restart`.
 

@@ -486,6 +486,33 @@ class TestBotUpdate(BotCase):
         self.assertIn("Reported: 2026-12-20 progress note blocked", note)
         self.assertNotIn("Preferred browser", note)
 
+    def told(self, version, told="", chat=True):
+        # The note at startup with `version` installed, for a bot that told about `told` before
+        self.bot.update_lib.local_version = lambda repo: version
+        for name, text in (("update_told", told), ("chat.jsonl", "{}\n" if chat else "")):
+            if text:
+                with open(f"{self.bot.STATE}/{name}", "w") as f:
+                    f.write(text)
+        with mock.patch.object(self.bot, "read", side_effect=lambda p: CHANGELOG if p.endswith("CHANGELOG.md")
+                               else open(p).read() if os.path.exists(p) else ""):
+            return self.bot.update_done_note()
+
+    def test_news_also_without_the_updater_and_only_once(self):
+        # a git pull, or the bot of a profile: no update_done file
+        note = self.told("0.1.1", told="0.1.0")
+        self.assertIn("0.1.1:", note)
+        self.assertIn("SILENCE", note)
+        self.assertEqual(self.told("0.1.1"), "")
+
+    def test_no_news_for_a_new_install_or_an_older_version(self):
+        self.assertEqual(self.told("0.1.1", chat=False), "")
+        self.assertEqual(self.told("0.1.0", told="0.1.1"), "")
+
+    def test_unknown_earlier_version_tells_only_the_last_one(self):
+        note = self.told("0.1.1")
+        self.assertIn("0.1.1:", note)
+        self.assertNotIn("0.1.0:", note)
+
     def test_old_format_and_the_fallback_line(self):
         with open(self.bot.STATE + "/update_done", "w") as f:
             f.write("0.1.0")  # written by an older version

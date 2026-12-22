@@ -38,4 +38,6 @@ if "--model" in args and args[args.index("--model") + 1] == "sonnet" and os.envi
     reply = os.environ["FAKE_CLAUDE_SONNET_REPLY"]  # the small model answers differently (ESCALATE)
 usage = json.loads(os.environ.get("FAKE_CLAUDE_USAGE") or '{"input_tokens": 10, "output_tokens": 5}')
 print(json.dumps({"result": reply, "session_id": "fake-session-1", "usage": usage,
+                  "is_error": bool(os.environ.get("FAKE_CLAUDE_ERROR")),
+                  "num_turns": int(os.environ.get("FAKE_CLAUDE_TURNS") or 1),
                   "total_cost_usd": float(os.environ.get("FAKE_CLAUDE_COST") or 0.01)}))
