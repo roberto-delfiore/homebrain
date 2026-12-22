@@ -342,6 +342,7 @@ class TestReview(FakeClaudeCase):
         self.sent.assert_called_once()
         self.assertEqual(self.sent.call_args[0][1], fake_summary)
         self.assertIn("Fixed the morning message", open(os.path.join(self.state, "sent.jsonl")).read())
+        self.assertIn("Fixed the morning message", open(os.path.join(self.state, "chat.jsonl")).read())
 
     def test_no_new_summary_sends_nothing(self):
         review.run(self.vault, self.fake, "sonnet", dict(ENV), now=MONDAY_WORK)

@@ -30,6 +30,8 @@ SECRETS = re.compile(r"\b[A-Z]{2}\d{2}[A-Z0-9]{4}\d{7}[A-Z0-9]{0,16}\b"
 LOCAL_NAME = re.compile(r"\.local\.[A-Za-z0-9]+$")
 # Direct debits are taken by the bank: no need to remind you
 AUTOMATIC = re.compile(r"direct debit|auto.?pay|standing order|addebit|domicili|\bSDD\b|\bRID\b", re.I)
+SENT_MARK = ("[note from the system: you already sent this message on your own, the user wrote nothing here. "
+             "Do not repeat it or greet again]")
 SCOPE = ("01_wiki", "02_ops", "03_assets")
 _spec = importlib.util.spec_from_file_location("agent_portable_for_chores", os.path.join(ROOT, "bot", "portable.py"))
 portable = importlib.util.module_from_spec(_spec)
@@ -70,6 +72,28 @@ def notify(env, text):
             return bool(json.load(r).get("ok"))
     except (OSError, ValueError):
         return False
+
+
+def remember(vault, text, now=None):
+    """The message goes into the chat history too. Otherwise the assistant does not know what it already wrote on its
+    own: it says good morning twice, or repeats a reminder (seen 2026-12-22). The marker makes the next message start
+    from a fresh session, which reads the history (bot/handoff.py)."""
+    state = os.path.join(vault, ".agent", "telegram")
+    if not os.path.isdir(state):
+        return
+    now = now or datetime.now().timestamp()
+    with open(os.path.join(state, "chat.jsonl"), "a", encoding="utf-8") as f:
+        f.write(json.dumps({"t": now, "ts": f"{datetime.fromtimestamp(now):%Y-%m-%d %H:%M}", "user": SENT_MARK,
+                            "claude": text}) + "\n")
+    open(os.path.join(state, "handoff_pending"), "w").close()
+
+
+def tell(vault, env, text):
+    """notify(), and the assistant remembers it said so."""
+    sent = notify(env, text)
+    if sent:
+        remember(vault, text)
+    return sent
 
 
 def git_program():
@@ -140,19 +164,19 @@ def autosave(vault, env, today=None):
     if leaks:
         git(vault, "reset", "-q")
         log(vault, "autosave: BLOCKED, secrets in clear text in " + ", ".join(leaks))
-        notify(env, f"Autosave stopped on {today}: sensitive data in clear text in {', '.join(leaks[:5])}. "
-                    "Move it to a *.local.md file (git ignores those).")
+        tell(vault, env, f"Autosave stopped on {today}: sensitive data in clear text in {', '.join(leaks[:5])}. "
+                         "Move it to a *.local.md file (git ignores those).")
         return 1
     commit = git(vault, "commit", "-q", "-m", f"chore: autosave {today} ({len(names)} files)")
     if commit.returncode != 0:
         log(vault, "autosave: commit failed: " + (commit.stderr.strip() or commit.stdout.strip())[-200:])
-        notify(env, f"Autosave failed on {today}: the commit did not go through. See .agent/chores.log.")
+        tell(vault, env, f"Autosave failed on {today}: the commit did not go through. See .agent/chores.log.")
         return 1
     if git(vault, "remote").stdout.strip():
         push = git(vault, "push", "-q")
         if push.returncode != 0:
             log(vault, "autosave: committed, push failed: " + push.stderr.strip()[-200:])
-            notify(env, f"Autosave on {today}: committed, but the push failed. See .agent/chores.log.")
+            tell(vault, env, f"Autosave on {today}: committed, but the push failed. See .agent/chores.log.")
             return 1
         log(vault, f"autosave: ok, {len(names)} files, pushed")
     else:
@@ -182,7 +206,7 @@ def backup(vault, env, keep=7):
             shutil.rmtree(os.path.join(target, old), ignore_errors=True)
     except OSError as e:
         log(vault, f"backup: failed: {e}")
-        notify(env, f"Backup failed on {stamp}: {e}")
+        tell(vault, env, f"Backup failed on {stamp}: {e}")
         return 1
     log(vault, f"backup: ok, copy in {dest} (last {keep} kept)")
     return 0
@@ -222,7 +246,7 @@ def heartbeat(vault, env, today=None):
     these = "these things" if len(items) > 1 else "this one"
     text = (f"Hi, how did the day go? For today we had {these}:\n" + "\n".join("- " + i for i in items[:3])
             + "\nIf it is done tell me and I will tick it, otherwise we move it to when it suits you.")
-    sent = notify(env, text)
+    sent = tell(vault, env, text)
     log(vault, f"heartbeat: {len(items)} open, " + ("message sent" if sent else "message NOT sent"))
     return 0 if sent else 1
 

@@ -114,6 +114,7 @@ def run(vault, claude_bin, model, env, now=None):
     if summary and send_message(env, summary):
         with open(os.path.join(state, "sent.jsonl"), "a") as f:
             f.write(json.dumps({"ts": f"{when:%Y-%m-%d %H:%M}", "text": summary}, ensure_ascii=False) + "\n")
+        load_module("automations/chores.py", "agent_chores_for_review").remember(vault, summary, now)
         note("done, summary sent")
     else:
         note("done, summary not sent (Telegram not configured or not reachable)")

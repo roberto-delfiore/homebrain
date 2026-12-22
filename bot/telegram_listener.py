@@ -851,6 +851,18 @@ def prompt_text():
 ISSUES = "https://github.com/roberto-delfiore/homebrain/issues/new"
 
 
+def one_voice_note():
+    # Good morning, scheduled tasks, reminders and chat come from separate runs: without this each one greeted again and
+    # said the same things in the same shape every day, like different people (seen 2026-12-22)
+    return ("\n\nOne voice: for the person, scheduled messages, reminders and this chat are one conversation with you. "
+            "Before you write, look at the recent exchanges, also the messages you sent on your own. Greet at most once "
+            "a day: if you already did, go straight to the point. Connect what you write to what you two already said, "
+            "when it fits, with sentences that follow from each other. Do not give the same information twice: say only "
+            "what changed and what you would do. A message that comes every day must not have the same opening, order and "
+            "closing as yesterday's, and when nothing changed it is one short sentence, or SILENCE if the task allows it. "
+            "A reminder the person asked for is always sent.")
+
+
 def report_note():
     # Problems of the assistant itself reach the maintainers only if someone reports them: the agent offers it, and
     # remembers what was reported so it can say so when an update fixes it (update_note)
@@ -1024,7 +1036,7 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     # The soul and the instructions go into the system prompt, the same text on every run: the prompt cache keeps
     # it, so a new session reads it from the cache instead of writing it again (seen 2026-12-20: every new session
     # wrote ~35k tokens into the cache, at 12 times the price of a read). Only what changes goes into the message.
-    head = read(SOUL) + "\n\n---\n\n" + prompt_text() + report_note() + browser_note() + printer_note()
+    head = read(SOUL) + "\n\n---\n\n" + prompt_text() + one_voice_note() + report_note() + browser_note() + printer_note()
     # A hot session has the notes that never change in its first message: again in every message they were written into
     # the cache each time and made the session longer (seen 2026-12-22, about 1,000 tokens a message in a profile)
     fixed = "" if hot else (profile_note() if PROFILE else "") + handoff_note() + long_job_note(background)

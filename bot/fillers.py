@@ -25,7 +25,8 @@ FRESH_NIGHT_MIN = 240  # at night: a window that has just started (at least 4 ho
 QUIET_MIN = 30         # no message from you in the last N minutes
 PAUSE_MIN = 30         # between one filler and the next
 DATA_MAX_MIN = 35      # a reading older than this is unknown
-AUTOMATIC = ("[background job]", "[scheduled task", "[note from the system", "[I had started")
+AUTOMATIC = ("[background job]", "[scheduled task", "[note from the system", "[I had started",
+             "[mail watch:", "[a thought of yours", "[homebrain was just updated")
 
 
 def parse(s):

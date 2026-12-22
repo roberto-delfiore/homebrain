@@ -3,6 +3,7 @@
 Run from the repository root:  python3 -m unittest discover -s tests -v
 """
 import importlib.util
+import json
 import os
 import plistlib
 import shutil
@@ -177,6 +178,22 @@ class TestHeartbeat(VaultCase):
     TODAY = date(2026, 11, 25)
     NOTE = ("# Deadlines\n- [ ] 2026-11-25 Pay the rent, 650.00 EUR\n- [ ] 2026-11-25 Electricity, direct debit\n"
             "- [x] 2026-11-25 Phone plan\n- [ ] 2026-11-26 Tomorrow's thing\n- [ ] 2026-11-25 Standing order for gas\n")
+
+    def test_the_assistant_remembers_what_the_automations_sent(self):
+        state = os.path.join(self.vault, ".agent/telegram")
+        os.makedirs(state, exist_ok=True)
+        self.assertTrue(chores.tell(self.vault, {}, "The water bill is due today"))
+        entry = json.loads(open(os.path.join(state, "chat.jsonl")).read().splitlines()[-1])
+        self.assertEqual(entry["claude"], "The water bill is due today")
+        self.assertTrue(entry["user"].startswith("[note from the system"))  # never counted as the person writing
+        self.assertTrue(os.path.exists(os.path.join(state, "handoff_pending")))
+
+    def test_a_message_that_was_not_sent_is_not_remembered(self):
+        state = os.path.join(self.vault, ".agent/telegram")
+        os.makedirs(state, exist_ok=True)
+        with mock.patch.object(chores, "notify", lambda env, text: False):
+            self.assertFalse(chores.tell(self.vault, {}, "hi"))
+        self.assertFalse(os.path.exists(os.path.join(state, "chat.jsonl")))
 
     def test_lists_only_open_items_of_today_without_direct_debits(self):
         self.write("02_ops/finance/deadlines.md", self.NOTE)

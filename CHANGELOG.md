@@ -2,6 +2,18 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.11
+
+### en
+- Good morning, reminders, scheduled tasks and chat now sound like one person. The assistant greets you once a day, connects a message to what you already said to each other, and does not repeat the same information or the same kind of message every day.
+- The assistant remembers the messages it sends on its own, such as today's deadlines, a failed backup or the weekly self-review. When you answer one of them, it knows what you are talking about.
+- In a new vault the morning message starts from what matters most that day, instead of following the same order every time.
+
+### it
+- Buongiorno, promemoria, compiti a orario e chat adesso sembrano scritti da una persona sola. L'assistente ti saluta una volta al giorno, collega il messaggio a quello che vi siete già detti e non ripete ogni giorno le stesse informazioni o lo stesso tipo di messaggio.
+- L'assistente ricorda i messaggi che manda da solo, come le scadenze di oggi, un backup non riuscito o l'auto-analisi settimanale. Quando rispondi a uno di questi, sa di che cosa parli.
+- In un vault nuovo il messaggio del mattino parte dalla cosa più importante di quel giorno, invece di seguire sempre lo stesso ordine.
+
 ## 0.1.10
 
 ### en
