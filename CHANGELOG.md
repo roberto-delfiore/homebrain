@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.12
+
+### en
+- The assistant of a family member knows from the start which commands it may run, so it loses less time on attempts that are refused. What it may read and do has not changed.
+
+### it
+- L'assistente di un familiare sa fin dall'inizio quali comandi può usare, così perde meno tempo in tentativi che vengono rifiutati. Quello che può leggere e fare non è cambiato.
+
 ## 0.1.11
 
 ### en

@@ -233,6 +233,13 @@ class TestProfileRuns(ProfileCase):
         self.assertIn("read and edit", note)
         self.assertIn("ask for a Yes", note)
 
+    def test_the_note_tells_every_profile_what_the_guard_refuses(self):
+        # told before, so a task does not lose turns on refused commands (seen 2026-12-21)
+        for extra in ({}, {"PROFILE_SCRIPTS": "1"}):
+            note = self.profile_bot(extra=extra).profile_note()
+            for word in ("wildcards", "variables", "python, awk, jq", "Glob and Grep", "Edit", "WebFetch"):
+                self.assertIn(word, note)
+
     def test_printing_only_for_a_profile_that_has_it(self):
         bot = self.profile_bot()
         self.assertNotIn("printer.py", bot.profile_note())

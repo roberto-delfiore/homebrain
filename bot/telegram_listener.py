@@ -694,6 +694,11 @@ def profile_note():
             "private notes, other people's folders, git and the owner's connected accounts are off limits"
             + ("." if PROFILE_MCP else " and mail, calendar and drive are not available.")
             + (" You may use the browser, but never the owner's mail in it." if BROWSER and not PROFILE_MCP else "")
+            # what hooks/guard.py refuses to every profile: told before, or each task loses turns finding it out
+            + " In Bash write every path out in full: a command with wildcards, braces, variables or $(...) outside "
+              "plain text is refused, even a harmless one, and so are python, awk, jq and other code, except "
+              "the exact commands these instructions give you. Find files and text with Glob and Grep, change files "
+              "with Edit, read web pages with WebFetch."
             + (f" To print a PDF or an image of your folder on the home printer run `{program('printer.py')} <full path of the file>` "
                "(one file at a time, the path written out in full, without $PWD or other variables) and then ask "
                "the person if it came out." if PROFILE_PRINT else "")
