@@ -157,7 +157,7 @@ class TestReflect(FakeClaudeCase):
         commitments = open(os.path.join(self.state, "commitments.md")).read()
         self.assertEqual(commitments, "- 2026-11-28 | ask Alex about the dentist booking (from the notebook) | open\n")
         self.assertNotIn("TODO", open(self.notebook).read())
-        self.assertIn("ask Alex about the dentist booking", memory.context(self.state))
+        self.assertIn("ask Alex about the dentist booking", memory.context(self.state, today=datetime(2026, 11, 28).date()))
 
     def test_tell_is_sent_once_a_day_and_added_to_the_chat(self):
         self.reply("I liked today.\nTELL: Good luck with the boiler tomorrow, I am curious how it goes.")

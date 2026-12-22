@@ -914,6 +914,9 @@ def long_job_note(background, key=""):
                 "Before you reply, read the request and the recent exchanges again: do not ask what the person already "
                 "said, and when nothing meets a limit they gave (price, size, date) say that first and ask which limit "
                 "can change, instead of recommending something outside it. "
+                "When the result must look like something (a photo, a drawing, a layout), put the original and your "
+                "result side by side in one picture, look at it, list the differences, correct them and compare again "
+                "until only small ones are left: never send a version you can see is different to ask if it is fine. "
                 "Your reply is the outcome in a few lines: no screenshots or page images unless the person asked. "
                 f"While you work on a website or a long task, tell the person how it goes at real milestones, not at "
                 f"every click, at most 4 times: `{program('say.py')} 'short sentence'` in their language, no technical words "
@@ -927,8 +930,11 @@ def long_job_note(background, key=""):
             "same key and the answer: it goes on from its progress note. When the person "
             "adds a detail or a correction to a job still running, use its key again: the two become one. Before a job, if a detail that would change "
             "the result is missing (the budget, a size or quantity, which part of a photo), ask that one question "
-            "first; do not ask what the person already said. When a mistake would be costly (health, a "
-            "contract, taxes, an official document or form, a bank payment, a job application), write `!` after the "
+            "first; do not ask what the person already said. To make something that must match a photo (a 3D "
+            "model, a mould, a drawing) look at the photo first: if the subject is small, tilted or covered, ask for a "
+            "sharp one from the front before you start. When a mistake would be costly (health, a "
+            "contract, taxes, an official document or form, a bank payment, a job application) or the work needs the "
+            "best eye (making something that must match a photo), write `!` after the "
             "key (`BACKGROUND: [key] ! <task>`): it then runs on the strongest model, which uses up the plan much "
             "faster. Not for searches, prices, shopping, gifts, travel ideas or reading pages: those need no `!`.")
 

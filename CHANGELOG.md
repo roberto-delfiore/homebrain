@@ -7,6 +7,7 @@ Each version has a part in English and one in Italian. After an update the assis
 ### en
 - When you add details while a search or another long job is running, the assistant joins them into one job and gives you one answer. Before, each message started its own job, and you got an outdated answer followed by an almost identical one. Browser jobs still run one by one, because they are often different things.
 - Before a job, the assistant asks for a detail that would change the result, such as the budget or the size, instead of searching first and asking later. When nothing fits what you asked, it says so and asks what can change, instead of recommending something else.
+- To make something that must look like a photo, such as a 3D model, the assistant asks for a good photo first, works with the strongest model, and compares its result with the photo and corrects it before showing it to you.
 - A new conversation sees more of what the assistant told you before: its own notes no longer take the place of its replies, so it asks less often for things already said.
 - When the internet connection drops, the assistant tries again by itself, twice, if it had not started working on your message yet. If it still fails you get a plain sentence in your language, not a technical error.
 - Fewer tokens: instructions that never change are sent once per conversation instead of with every message.
@@ -17,6 +18,7 @@ Each version has a part in English and one in Italian. After an update the assis
 ### it
 - Quando aggiungi dettagli mentre è in corso una ricerca o un altro lavoro lungo, l'assistente li unisce in un lavoro solo e ti dà una risposta sola. Prima ogni messaggio faceva partire un lavoro suo, e ricevevi una risposta superata seguita da un'altra quasi uguale. I lavori nel browser vanno ancora uno per uno, perché spesso sono cose diverse.
 - Prima di un lavoro l'assistente chiede il dettaglio che cambierebbe il risultato, come il budget o la misura, invece di cercare subito e chiedere dopo. Quando niente corrisponde a quello che hai chiesto lo dice, e chiede che cosa si può cambiare, invece di consigliarti altro.
+- Per creare qualcosa che deve somigliare a una foto, come un modello 3D, l'assistente chiede prima una foto adatta, usa il modello più potente e confronta da solo il risultato con la foto, correggendolo prima di mostrartelo.
 - Una conversazione nuova vede meglio quello che l'assistente ti ha detto prima: i suoi appunti non prendono più il posto delle risposte, quindi chiede meno spesso cose già dette.
 - Quando cade la connessione internet l'assistente riprova da solo, due volte, se non aveva ancora cominciato a lavorare al tuo messaggio. Se non riesce, ricevi una frase semplice nella tua lingua e non un errore tecnico.
 - Meno token: le istruzioni che non cambiano mai si mandano una volta per conversazione e non a ogni messaggio.

@@ -653,7 +653,7 @@ class TestMemory(BotCase):
         today = datetime.now()
         self.write_state("diary.md", f"## Days\n### {today:%Y-%m-%d} (today)\nWe talked about the boiler.\n")
         self.write_state("thread.md", "boiler quote\nwaiting for the plumber\n")
-        self.write_state("commitments.md", "- 2026-12-01 | send the boiler quote | open\n- 2026-11-01 | old thing | done\n")
+        self.write_state("commitments.md", f"- {today:%Y-%m-%d} | send the boiler quote | open\n- 2026-11-01 | old thing | done\n")
         self.bot.handle("hello")
         prompt = self.prompt_of(self.fake_calls()[0])
         self.assertIn("We talked about the boiler.", prompt)
