@@ -1075,6 +1075,10 @@ class TestChatFilter(BotCase):
         self.bot.pending_add("photo of the bill")  # left by a run killed before the answer
         seen = self.run_main_with([])
         self.assertEqual(seen, ["photo of the bill"])
+        for _ in range(50):  # the worker clears it just after the answer
+            if not self.bot.pending_items():
+                break
+            time.sleep(0.05)
         self.assertEqual(self.bot.pending_items(), [])
         # killed again during the retry: dropped with an apology, never a loop
         self.bot.pending_write([{"text": "photo of the bill", "tries": 1}])
