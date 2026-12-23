@@ -108,6 +108,11 @@ NOT_FINAL = re.compile(r"aggiung\w* al carrello|add to cart|nel carrello|non (ac
                        r"conferma)|\bcarrello\b(?!.*(acquist|paga|ordina))|cookie", re.I)
 HARMLESS_CLICK = re.compile(r"^\s*(apre|chiude|mostra|espande|scorre|torna|vai|va alla|passa alla|opens?|closes?|"
                             r"scrolls?|expands?|goes back)\b|disiscri|annull\w* (l')?iscrizione|unsubscri", re.I)
+# A click that only puts the cursor in a text box, even a "reply" box or one under a "post", sends nothing. A summary
+# that names a second action still asks
+FIELD_CLICK = re.compile(r"^\s*(focus(es)?|(puts?|places?) the cursor|(mette|posiziona) il cursore)\b"
+                         r"(?!.*(\b(and|then|to|e|ed|poi|per)\b|[;,:+&>]))"
+                         r".*\b(box|field|editor|casella|campo|riquadro)\b", re.I)
 SEARCH_CLICK = re.compile(r"\b(submits?|invia|sends?)\s+(the\s+|la\s+)?(search|ricerca|query)\w*", re.I)
 # Steps on the way to the last click: a profile is asked once, at the end
 INTERMEDIATE = re.compile(r"\b(vai|va|procedi|prosegui|continua|avanti|next|seleziona|scegli|apr[eio]|aggiung\w*|"
@@ -604,6 +609,8 @@ def classify_browser(inp, name="", profile=None):
                     return ("final_in_batch", found[1]) if len(inp["actions"]) > 1 else found
     if name == "computer" and inp.get("action") in ("left_click", "double_click", "triple_click", "key"):
         text = str(summary or "")
+        if inp["action"] != "key" and FIELD_CLICK.match(text):
+            return None, ""
         step = profile and INTERMEDIATE.search(text)
         money = profile and BROWSER_MONEY.search(text) and not ORDERS.search(text)
         if (final_words(text) or money) and not step:

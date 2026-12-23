@@ -6,9 +6,11 @@ Each version has a part in English and one in Italian. After an update the assis
 
 ### en
 - The assistant of a family member knows from the start which commands it may run, so it loses less time on attempts that are refused. What it may read and do has not changed.
+- Putting the cursor in a comment or reply box no longer asks for your Yes. Publishing or sending still does.
 
 ### it
 - L'assistente di un familiare sa fin dall'inizio quali comandi può usare, così perde meno tempo in tentativi che vengono rifiutati. Quello che può leggere e fare non è cambiato.
+- Mettere il cursore nella casella di un commento o di una risposta non chiede più il tuo Sì. Per pubblicare o inviare lo chiede sempre.
 
 ## 0.1.11
 

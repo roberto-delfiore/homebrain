@@ -400,6 +400,17 @@ class TestAskOwner(unittest.TestCase):
             self.assertIsNone(hook.classify(hook.CHROME + "computer", {"action": "left_click", "action_summary": text},
                                             "/v")[0], text)
 
+    def test_putting_the_cursor_in_a_text_box_does_not_ask(self):
+        def ask(text, action="left_click"):
+            return hook.classify(hook.CHROME + "computer", {"action": action, "action_summary": text}, "/v")[0]
+        for text in ("Puts the cursor in the comment text box of the post", "Focuses the empty reply box under the post",
+                     "Mette il cursore nella casella di risposta sotto il post"):
+            self.assertIsNone(ask(text), text)
+        for text in ("Focuses the reply box and sends the reply", "Mette il cursore nel campo, invia il commento",
+                     "FINAL: focuses the reply box", "Reply", "Publish the post"):
+            self.assertEqual(ask(text), "send", text)
+        self.assertEqual(ask("Focuses the reply box under the post", "key"), "send")
+
 
 class TestMain(unittest.TestCase):
     def run_main(self, stdin):
