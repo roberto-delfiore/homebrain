@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.13
+
+### en
+- When you write again while the assistant is working, it answers everything together. After a restart it no longer answers the first of those messages a second time.
+
+### it
+- Quando scrivi di nuovo mentre l'assistente sta lavorando, ti risponde a tutto insieme. Dopo un riavvio non risponde più una seconda volta al primo di quei messaggi.
+
 ## 0.1.12
 
 ### en

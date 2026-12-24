@@ -1000,21 +1000,33 @@ class TestLongJobs(BotCase):
 
 
 class TestChatFilter(BotCase):
-    def run_main_with(self, updates):
-        # One batch of updates, then SystemExit from the fake API to leave the endless loop
+    def run_main_with(self, *batches, answers=()):
+        # The batches of updates, then SystemExit from the fake API to leave the endless loop. A batch arrives when
+        # the ones before it have reached handle(). answers: what handle() returns, True when they run out.
         seen = []
-        batches = [updates]
+        batches, answers, total = list(batches), list(answers), len(batches)
+
+        def wait_for(count):
+            for _ in range(100):
+                if len(seen) >= count:
+                    break
+                time.sleep(0.05)
 
         def fake_api(method, http_timeout=30, **params):
             if method == "getUpdates":
                 if batches:
+                    wait_for(total - len(batches))
                     return batches.pop(0)
                 raise SystemExit
             return {}
 
+        def fake_handle(text):
+            seen.append(text)
+            return answers.pop(0) if answers else True
+
         self.bot.api = fake_api
         self.bot.Typing = mock.MagicMock()
-        self.bot.handle = lambda text: seen.append(text) or True
+        self.bot.handle = fake_handle
         self.bot.update_tick = lambda: None  # it would look for a new version on the network
         jobs = []
 
@@ -1036,10 +1048,7 @@ class TestChatFilter(BotCase):
             with self.assertRaises(SystemExit):
                 self.bot.main()
         self.umask_after = os.umask(old_umask)
-        for _ in range(50):
-            if seen:
-                break
-            time.sleep(0.05)
+        wait_for(total)
         jobs[0].put(None)
         return seen
 
@@ -1092,6 +1101,18 @@ class TestChatFilter(BotCase):
         self.bot.pending_add("b")
         self.bot.pending_done(["a"])
         self.assertEqual([i["text"] for i in self.bot.pending_items()], ["b"])
+
+    def test_messages_joined_after_an_interruption_do_not_stay_pending(self):
+        seen = self.run_main_with([self.msg(OWNER, OWNER, "book the table", 1)],
+                                  [self.msg(OWNER, OWNER, "for four people", 2)], answers=[False, True])
+        self.assertEqual(len(seen), 2)
+        self.assertIn("book the table", seen[1])  # one answer for both
+        self.assertIn("for four people", seen[1])
+        for _ in range(50):  # the worker clears them just after the answer
+            if not self.bot.pending_items():
+                break
+            time.sleep(0.05)
+        self.assertEqual(self.bot.pending_items(), [])  # else a restart would answer the first one again
 
     def test_files_the_bot_creates_are_private(self):
         self.run_main_with([self.msg(OWNER, OWNER, "hi", 1)])

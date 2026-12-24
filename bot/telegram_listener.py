@@ -2148,9 +2148,10 @@ def main():
                     if carry else "")
             busy.set()
             done = handle(note + text)
-            carry, carried = ("", []) if done else (text, carried + parts)
-            if done:
-                pending_done(carried + parts)
+            carried += parts
+            if done:  # also the messages of the runs it interrupted: this answer covers them
+                pending_done(carried)
+            carry, carried = ("", []) if done else (text, carried)
             busy.clear()
             if jobs.empty() and not bg_jobs[0]:
                 reload_if_changed(source)
