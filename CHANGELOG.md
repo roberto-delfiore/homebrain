@@ -2,6 +2,14 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.14
+
+### en
+- A family member's assistant can put a copy of their files (documents, pictures, 3D models) on the computer's desktop, if you turn it on with `PROFILE_DESKTOP=1`. Nothing already there is replaced or deleted.
+
+### it
+- L'assistente di un familiare può mettere sul desktop del computer una copia dei suoi file (documenti, immagini, modelli 3D), se lo attivi con `PROFILE_DESKTOP=1`. Non sostituisce e non cancella niente di quello che c'è già.
+
 ## 0.1.13
 
 ### en

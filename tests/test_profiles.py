@@ -245,6 +245,11 @@ class TestProfileRuns(ProfileCase):
         self.assertNotIn("printer.py", bot.profile_note())
         self.assertEqual(bot.printer_note(), "")  # the owner's printing note is not for a profile
         self.assertEqual(bot.child_env()["AGENT_PROFILE_PRINT"], "0")
+        self.assertNotIn("desktop.py", bot.profile_note())
+        self.assertEqual(bot.child_env()["AGENT_PROFILE_DESKTOP"], "0")
+        desk = self.profile_bot(extra={"PROFILE_DESKTOP": "1"})
+        self.assertIn("desktop.py", desk.profile_note())
+        self.assertEqual(desk.child_env()["AGENT_PROFILE_DESKTOP"], "1")
         bot = self.profile_bot(extra={"PROFILE_PRINT": "1"})
         self.assertIn("printer.py", bot.profile_note())
         self.assertIn("if it came out", bot.profile_note())

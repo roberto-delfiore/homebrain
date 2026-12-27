@@ -127,6 +127,7 @@ if PROFILE:
     PROFILE_MCP = ENV.get("PROFILE_MCP") == "1"
     PROFILE_BROWSER = ENV.get("PROFILE_BROWSER") == "1"
     PROFILE_PRINT = ENV.get("PROFILE_PRINT") == "1"  # may print a PDF of its own folder (bot/printer.py)
+    PROFILE_DESKTOP = ENV.get("PROFILE_DESKTOP") == "1"  # may copy its files to the desktop (bot/desktop.py)
     PROFILE_SCRIPTS = ENV.get("PROFILE_SCRIPTS") == "1"  # may run its own scripts, closed in a sandbox (bot/sandbox.py)
     PROFILE_PHOTOS = ENV.get("PROFILE_PHOTOS") == "1"  # may read the Mac Photos library (docs/photos.md)
     # The profile's own connected servers (their own mail, for example): a file with "mcpServers", outside the vault
@@ -142,6 +143,7 @@ else:
     FILLERS = VAULT + "/.agent/fillers.json"  # optional: jobs for the spare room in the limits, see docs/usage.md
     PROFILE_VAULT, PROFILE_ACTIONS, PROFILE_MCP, CWD = "write", "ask", True, VAULT
     PROFILE_BROWSER, PROFILE_MCP_CONFIG, PROFILE_PRINT, PROFILE_PHOTOS = True, "", False, False
+    PROFILE_DESKTOP = False
     PROFILE_SCRIPTS = False
 
 
@@ -623,7 +625,7 @@ def child_env():
                 "AGENT_LANGUAGE": LANGUAGE or "en"})
     for k in ("AGENT_PROFILE_DIR", "AGENT_VAULT_DIR", "AGENT_PROFILE_VAULT", "AGENT_PROFILE_ACTIONS",
               "AGENT_PROFILE_MCP", "AGENT_OFF_LIMITS", "AGENT_PROFILE_PRIVATE", "AGENT_PROFILE_BROWSER",
-              "AGENT_PROFILE_PRINT", "AGENT_PROFILE_SCRIPTS", "AGENT_PROFILE_PHOTOS", "AGENT_PROFILE_SERVERS", "AGENT_PROFILE_READONLY", "AGENT_PROTECTED", "AGENT_EXTRA_RULES"):
+              "AGENT_PROFILE_PRINT", "AGENT_PROFILE_DESKTOP", "AGENT_PROFILE_SCRIPTS", "AGENT_PROFILE_PHOTOS", "AGENT_PROFILE_SERVERS", "AGENT_PROFILE_READONLY", "AGENT_PROTECTED", "AGENT_EXTRA_RULES"):
         env.pop(k, None)  # never inherited: they are set below for a profile and absent for the owner
     if BROWSER and not on_token():  # Claude in Chrome stays off when claude runs on CLAUDE_CODE_OAUTH_TOKEN (2026-12-06):
         env.pop("CLAUDE_CODE_OAUTH_TOKEN", None)  # with the browser on, use the claude login of this computer
@@ -639,6 +641,7 @@ def child_env():
                     "AGENT_PROFILE_PRIVATE": "\n".join(PROFILE_PRIVATE),
                     "AGENT_PROFILE_BROWSER": "1" if BROWSER and PROFILE_BROWSER else "0",
                     "AGENT_PROFILE_PRINT": "1" if PROFILE_PRINT else "0",
+                    "AGENT_PROFILE_DESKTOP": "1" if PROFILE_DESKTOP else "0",
                     "AGENT_PROFILE_SCRIPTS": "1" if PROFILE_SCRIPTS else "0",
                     "AGENT_PROFILE_PHOTOS": os.path.expanduser(_load_lib("photos").DEFAULT_LIB) if PROFILE_PHOTOS else "",
                     "AGENT_PROFILE_SERVERS": "\n".join(PROFILE_SERVERS),
@@ -702,6 +705,9 @@ def profile_note():
             + (f" To print a PDF or an image of your folder on the home printer run `{program('printer.py')} <full path of the file>` "
                "(one file at a time, the path written out in full, without $PWD or other variables) and then ask "
                "the person if it came out." if PROFILE_PRINT else "")
+            + (f" To put a copy of a file of your folder on the computer's desktop run `{program('desktop.py')} <full path "
+               "of the file>`: documents, pictures, videos and 3D models; it never replaces a file that is there."
+               if PROFILE_DESKTOP else "")
             + (" You may run Python scripts you wrote (a 3D model as STL, a chart, a calculation): write the script "
                f"with the Write tool in a subfolder of your folder, then run `{program('sandbox.py')} <full path of "
                "the script>` alone on its line. It runs closed in: it reads your folder (not the hidden ones), "

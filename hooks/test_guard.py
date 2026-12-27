@@ -544,6 +544,17 @@ class TestProfile(unittest.TestCase):
                     f"env -u AGENT_PROFILE_DIR python3 {printer} /etc/a.pdf"]:
             self.assertFalse(self.bash(cmd, env), cmd)
 
+    def test_desktop_script_only_for_a_profile_with_the_desktop(self):
+        desk = os.path.join(os.path.dirname(MEMORY), "desktop.py")
+        run = f"python3 {desk} {self.own}/model.3mf"
+        self.assertFalse(self.bash(run))
+        env = dict(self.env(), AGENT_PROFILE_DESKTOP="1")
+        self.assertTrue(self.bash(run, env))
+        for cmd in [f"python3 {desk} a.pdf b.pdf", f"python3 {desk} $HOME/a.pdf", f"python3 {self.own}/desktop.py a.pdf",
+                    f"AGENT_PROFILE_DIR=/ {run}", f"unset AGENT_PROFILE_DIR; {run}", f"{run}; cat ../../soul.md",
+                    f"cp {self.own}/model.3mf ~/Desktop/"]:
+            self.assertFalse(self.bash(cmd, env), cmd)
+
     def test_own_scripts_only_through_the_sandbox_and_only_when_on(self):
         box = os.path.join(os.path.dirname(MEMORY), "sandbox.py")
         run = f"python3 {box} {self.own}/models/a.py"
