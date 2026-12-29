@@ -29,6 +29,10 @@ With a model name in `CLAUDE_MODEL` (for example `opus`) every chat message uses
 
 A model you pick by hand with `/opus`, `/sonnet` or `/haiku` always wins. The nightly tidy-up (`automations/night.py`) waits one more night when the level is critical: it keeps the exchanges, so nothing is lost. The weekly self-review (`automations/review.py`) waits a week. The reflection heartbeat (`automations/reflect.py`) is the most careful: it only runs when the level is `ok` and the 5 hour window is at 60% or less, and it is one small call with no tools ([character.md](character.md)).
 
+## When the limit is reached
+
+The bot says when the limit resets and keeps what you asked in `.agent/telegram/waiting.json`: chat messages, scheduled tasks and background jobs. Two minutes after the reset it takes them up again by itself. The messages get one answer together, and each job starts again from its progress note. Between 23:00 and 7:00 it waits for the morning, unless you write first. If the limit is still reached, it waits for the next reset. `stop` in the chat drops everything that is waiting. Filler jobs are not kept.
+
 ## The ledger
 
 Each run is one line in `.agent/telegram/ledger.jsonl`: time, source (chat, background, filler, night, reflect or review), model, tokens and weight. The weight is the list price of the run. Cache reads weigh little, cache writes and Opus weigh a lot, so it follows the plan limits better than a plain token count.

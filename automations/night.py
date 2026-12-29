@@ -108,6 +108,22 @@ def build_prompt(template, today, chat, sent, flags=None):
             f"Messages sent by automations:\n{sent}")
 
 
+def profile_note(home):
+    # The template is written for the owner and names files without their folder: a profile looked for them in the
+    # shared vault and lost its first turns on refusals, every night (seen 2026-12-22 to 2026-12-29)
+    p = lambda *parts: os.path.join(home, *parts)
+    rules = (f"The table of the notes is in {p('CLAUDE.md')}." if os.path.exists(p("CLAUDE.md")) else
+             f"There is no CLAUDE.md for you: do not look for it, find the right note with Glob in {home}.")
+    return ("\n\n## Your folder\n"
+            f"You tidy up the notes of one person of the family. Everything is inside {home}: the vault around it belongs "
+            f"to somebody else and is closed to you, so never open a path outside. {rules} The files named above are:\n"
+            + "".join(f"- {p(*f)}\n" for f in ((".agent", "telegram", "diary.md"), (".agent", "telegram", "commitments.md"),
+                                              (".agent", "telegram", "notebook.md"), (".agent", "friction.md"),
+                                              (".agent", "memory.md"), ("soul.md",)))
+            + "One of them may not exist yet. A deadline, or a fact whose note named above is outside this folder, goes in "
+              "a note of this folder. Use Read, Glob, Grep, Edit and Write with full paths; there is no Bash here.")
+
+
 def with_language(code):
     # The person's language (LANGUAGE in .env, a profile's own or else the owner's), as one line at the end
     line = load_lib("texts").language_line(code)
@@ -154,13 +170,16 @@ def run(vault, claude_bin, model, now=None, profile="", shared="", dream_days="3
         # The week is nearly gone: the tidy-up can wait one more night, the marker stays and nothing is lost
         note("limits are critical, tidy-up postponed to the next night")
         return 0
-    prompt = build_prompt(template, f"{datetime.fromtimestamp(now):%Y-%m-%d (%A)}", chat,
+    prompt = build_prompt(template + (profile_note(vault) if profile else ""),
+                          f"{datetime.fromtimestamp(now):%Y-%m-%d (%A)}", chat,
                           sent_by_automations(os.path.join(state, "sent.jsonl"), since), flags)
     prompt += with_language(language)
     guard = load_lib("portable").hook_settings(os.path.join(ROOT, "hooks", "guard.py"), 60)
     if profile:
         guard = load_lib("portable").without_owner_notes(guard, shared)
     cmd = [claude_bin, "-p", prompt, "--output-format", "json", "--allowedTools", *TOOLS, "--settings", guard]
+    if profile:
+        cmd += ["--disallowedTools", "Bash"]
     if model:
         cmd += ["--model", model]
     env = dict(os.environ)

@@ -375,6 +375,18 @@ class TestProfileNight(unittest.TestCase):
         self.assertIn("guard.py", json.dumps(settings["hooks"]))
         self.assertTrue(os.path.exists(self.home + "/.agent/telegram/night.log"))
 
+    def test_profile_night_is_told_where_its_files_are(self):
+        self.night.run(self.home, self.fake, "sonnet", profile="ana", shared=self.vault)
+        call = json.loads(open(self.calls).read().splitlines()[-1])["args"]
+        for name in (".agent/telegram/diary.md", ".agent/telegram/commitments.md", ".agent/friction.md", "soul.md"):
+            self.assertIn(os.path.join(self.home, *name.split("/")), call[1])
+        self.assertIn("There is no CLAUDE.md for you", call[1])
+        self.assertEqual(call[call.index("--disallowedTools") + 1], "Bash")
+        self.assertLess(call[1].index("## Your folder"), call[1].index("my dentist"))  # instructions before the chat
+        with open(self.home + "/CLAUDE.md", "w") as f:
+            f.write("table")
+        self.assertIn(os.path.join(self.home, "CLAUDE.md"), self.night.profile_note(self.home))
+
     def test_profile_night_is_charged_to_the_owners_ledger_and_obeys_the_shared_limits(self):
         self.night.run(self.home, self.fake, "sonnet", profile="ana", shared=self.vault)
         rows = [json.loads(line) for line in open(self.vault + "/.agent/telegram/ledger.jsonl")]
@@ -396,6 +408,7 @@ class TestProfileNight(unittest.TestCase):
         with mock.patch.dict(os.environ, {"AGENT_PROFILE_DIR": "/leftover"}):
             self.assertEqual(self.night.run(self.vault, self.fake, "sonnet"), 0)
         self.assertEqual(json.loads(open(self.calls).read().splitlines()[-1])["profile_env"], {})
+        self.assertNotIn("## Your folder", json.loads(open(self.calls).read().splitlines()[-1])["args"][1])
 
     def test_night_guard_gets_the_owner_rules(self):
         self.night.run(self.home, self.fake, "sonnet", profile="ana", shared=self.vault, extra_rules="/r.py")

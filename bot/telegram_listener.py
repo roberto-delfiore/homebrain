@@ -660,6 +660,16 @@ class Interrupted(Exception):
     pass
 
 
+class LimitHit(Exception):
+    # claude answered with its usage limit notice. `at`: when to try again, `reset`: the time claude gave (None if unreadable),
+    # `began`: the run had already done something
+    def __init__(self, reset, began):
+        super().__init__("usage limit reached")
+        self.reset, self.began = reset, began
+        soon = time.time() + (300 if reset else 3 * 3600)  # never at once: a reset just passed would loop
+        self.at = max(reset.timestamp() + 120, soon) if reset else soon
+
+
 def interrupt():
     p = current
     if p and p.poll() is None:
@@ -897,7 +907,9 @@ def browser_note():
             f"times out with a frozen or unresponsive renderer, the tab is not handling clicks even when the text and "
             f"the button look ready: never repeat a final click then. Run `{cmd} front`, reload the tab and check with "
             "a screenshot that it answers; if it stays frozen, say so and stop. Repeat a final click only once, after "
-            "checking on the page that it did not already go through. If a Chrome "
+            "checking on the page that it did not already go through. Work in one tab: go on in the tab you already "
+            "have, open another only for a different site or to compare two pages, and at the end close every tab "
+            "you opened, except a page the person still has to finish. If a Chrome "
             "tool still fails because Chrome or the extension is not connected, guide the person in their language, "
             "one step per message, waiting for each answer: open Chrome on the computer; check that the Claude "
             f"extension is installed and enabled ({portable.CHROME_STORE}); open it from the toolbar and log in with "
@@ -983,6 +995,11 @@ def wait_to_retry(seconds, background, key):
     time.sleep(seconds)
     if background and not key.startswith("filler-") and bg_stops[0] != stops:
         raise Interrupted
+
+
+# The whole reply must be the notice, with its reset: an answer such as "You've hit your credit card limit for December"
+# is an answer, and a limit without a reset (a monthly spend limit) does not end by waiting
+LIMIT_NOTICE = re.compile(r"^\W*You.ve hit your (?:[\w-]+ ){0,3}limit\s*[\u00b7\u2022\u2219]\s*resets\s+([^\n]+)$")
 
 
 def ask_claude(text, background=False, key="", retry=2, important=False):
@@ -1098,9 +1115,6 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     except ValueError:  # usually an expired login: keep what claude said, for errors.log
         raise RuntimeError(f"claude exit {p.returncode}: {(stderr or stdout).strip()[-300:]}")
     reply = (d.get("result") or "").strip()
-    hit = re.match(r"^\W*You've hit your .*?limit.*?resets\s+([\d:apm]+)", reply)
-    if hit:  # the claude program's own English notice: say it in the person's language
-        reply = T("limit_hit", when=hit.group(1))
     if d.get("is_error") and "not logged in" in reply.lower():
         # Usually another claude process was renewing the shared login at that moment: wait and try once more
         if retry:  # the gap can last a minute or two: wait 20 seconds, then 90
@@ -1130,6 +1144,16 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         raise ConnectionError(reply[:200])  # the person gets the plain "connection dropped" line, not this text
     total_cost = d.get("total_cost_usd") or 0  # of the whole session when it was resumed: the ledger wants this run
     d["total_cost_usd"] = usage_lib.run_cost(total_cost, sess.get("cost") if hot else 0)
+    hit = LIMIT_NOTICE.match(reply)
+    if hit:  # the claude program's own notice, not an answer: the caller keeps the request for later
+        if done:  # the notes of the finished jobs go back for the next attempt
+            with bg_lock, open(STATE + "/job_done", "a") as f:
+                f.write(done)
+        try:
+            usage_lib.record(USAGE, "background" if background else "chat", model, d, "limit", PROFILE)
+        except Exception as e:
+            log("errors.log", f"ledger: {e}")
+        raise LimitHit(usage_lib.parse_reset(hit.group(1), datetime.now()), (d.get("num_turns") or 0) > 1)
     if escalate and reply.strip().strip(".`*") == "ESCALATE":
         # Sonnet saw that this message needs more: the same message again, on Opus. Nothing is sent or saved
         # for the first run, only its cost in the ledger.
@@ -1494,6 +1518,18 @@ def background(task):
         deliver(sent, tok)
         if asked:
             job_reply_for_chat(sent)
+    except LimitHit as e:
+        log("runs.log", f"usage limit, background job kept for later: {task[:200]}")
+        try:
+            if held:  # the reply of the job before this one is ready
+                deliver(held, 0)
+                job_reply_for_chat(held)
+            if asked:
+                again = re.sub(r"^(\[[\w-]+\])", r"\1 !", task) if important else task
+                waiting_add(again + (JOB_BEGAN if e.began and JOB_BEGAN not in again else ""), e.at, job=True)
+                send(limit_line(e))
+        except Exception as err:
+            log("errors.log", f"background: {err}")
     except Interrupted:
         log("runs.log", f"background stopped by the person: {task[:200]}")
         if held:
@@ -1515,6 +1551,94 @@ def background(task):
             bg_asked[0] -= asked
         if not bg_jobs[0] and current is None:
             reload_if_changed(SOURCE)
+
+
+# ---- requests stopped by the usage limit ----
+# STATE/waiting.json: what claude refused because the limit was reached. The bot takes it up again by itself after
+# the reset, so nobody has to write the same thing twice (seen 2026-12-16: a request made late in the evening was
+# answered only with "back at 3am" and then forgotten). In a file, so a restart does not lose it.
+WAIT_LOCK = threading.Lock()
+WAIT_HOURS = (7, 23)  # outside these hours it waits for the morning, unless the person writes
+WAIT_HEAD = "[You could not answer what is below when it arrived, because the usage limit was reached."
+JOB_BEGAN = ("\n\n[An earlier run of this job was cut short by the usage limit: read the progress note and check what is "
+             "already done before you repeat anything.]")
+
+
+def limit_line(hit):
+    if not hit.reset:
+        return T("limit_hit_soon")
+    day = "" if hit.reset.date() == datetime.now().date() else f"{hit.reset:%d/%m}"
+    return T("limit_hit_day" if day else "limit_hit", day=day, when=f"{hit.reset:%H:%M}")
+
+
+def waiting_items():
+    items = load_json(STATE + "/waiting.json", [])
+    return [i for i in items if isinstance(i, dict) and isinstance(i.get("text"), str)
+            and isinstance(i.get("at"), (int, float))] if isinstance(items, list) else []
+
+
+def waiting_write(items):
+    path = STATE + "/waiting.json"
+    if not items:
+        if os.path.exists(path):
+            os.remove(path)
+        return
+    with open(path + ".tmp", "w") as f:
+        json.dump(items, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+
+
+def waiting_add(text, at, job=False, began=False):
+    start = text.find(WAIT_HEAD)
+    if start >= 0:  # it met the limit a second time: without the old introduction
+        text = text[:start] + text[start:].partition("]\n")[2]
+    with WAIT_LOCK:
+        items = waiting_items()
+        if any(i["text"] == text for i in items):  # a bot killed right after this line would add it twice
+            return
+        waiting_write(items + [{"text": text, "at": at, "job": job, "began": began,
+                                "ts": f"{datetime.now():%Y-%m-%d %H:%M}"}])
+
+
+def waiting_clear():
+    # "stop" in the chat: what was waiting for the reset is dropped too. Returns how many.
+    with WAIT_LOCK:
+        count = len(waiting_items())
+        waiting_write([])
+    return count
+
+
+def waiting_resume(put, wrote=False):
+    # Called by the main loop, and with wrote=True when the person writes. After the reset the messages become one
+    # message for the chat (`put`) and the jobs start again.
+    now = datetime.now()
+    with WAIT_LOCK:
+        waiting = waiting_items()
+        items = [i for i in waiting if i["at"] <= now.timestamp()]  # the others wait for their own reset
+        if not items or not (wrote or WAIT_HOURS[0] <= now.hour < WAIT_HOURS[1]):
+            return False
+        messages = [i for i in items if not i.get("job")]
+        text = (WAIT_HEAD + " Now you can: answer everything together, in one reply. If the moment for something has "
+                "passed, say it in a few words or leave it out; a scheduled task that is no longer useful gets no "
+                "message (SILENCE if nothing else is left).]\n"
+                + "\n".join(f"[arrived {i.get('ts', '?')}"
+                            + ("; you had already started, check what is done before repeating it" if i.get("began") else "")
+                            + f"]\n{i['text']}" for i in messages))
+        picked = [m.group(0) for m in (re.match(r"/(opus|sonnet|haiku)\b", i["text"], re.I) for i in messages) if m]
+        if picked:  # the model the person chose by hand is read only at the start of a message
+            text = picked[-1] + " " + text
+        if messages:
+            pending_add(text)  # first: a bot killed right here finds it at the next start
+        waiting_write([i for i in waiting if i not in items])
+    log("runs.log", f"usage limit over: {len(messages)} message(s) and {len(items) - len(messages)} job(s) taken up again")
+    if messages:
+        put(text)
+    for i in items:
+        if i.get("job"):
+            with bg_lock:
+                bg_jobs[0] += 1
+            threading.Thread(target=background, args=(i["text"],), daemon=True).start()
+    return True
 
 
 def stop_background():
@@ -1657,6 +1781,19 @@ def handle(text):
     except Interrupted:
         log("runs.log", "interrupted by a new message, merging")
         return False
+    except LimitHit as e:
+        log("runs.log", "usage limit, message kept for later")
+        try:
+            waiting_add(text, e.at, began=e.began)
+        except OSError as err:  # disk full: say it now, or the person waits for nothing
+            log("errors.log", f"waiting.json: {err}")
+            line = T("handle_error")
+        else:
+            line = limit_line(e)
+        try:
+            send(line)
+        except Exception as err:
+            log("errors.log", f"limit notice: {err}")
     except Exception as e:
         log("errors.log", f"claude: {e}")
         try:
@@ -2181,6 +2318,7 @@ def main():
         try:
             for t in due_tasks():
                 jobs.put(t)
+            waiting_resume(jobs.put)
         except Exception as e:
             log("errors.log", f"scheduled: {e}")
         try:
@@ -2210,10 +2348,10 @@ def main():
             if not aid and plain in YES_WORDS | NO_WORDS and len(live_approvals()) > 1:
                 send(T("approval_which"))  # two questions open: a typed yes could go to the wrong one
                 continue
-            stop = plain in STOP_WORDS and bool(bg_asked[0])
+            stop = plain in STOP_WORDS and bool(bg_asked[0] or waiting_items())
             if aid and (stop or plain in YES_WORDS | NO_WORDS):  # a typed answer works like the buttons
                 answer_approval(aid, plain in YES_WORDS)
-            if stop and stop_background():
+            if stop and stop_background() + waiting_clear():
                 send(T("jobs_stopped"))
                 continue
             if aid and plain in YES_WORDS | NO_WORDS:
@@ -2233,6 +2371,7 @@ def main():
         with open(STATE + "/received.jsonl", "a") as f:
             for t in texts:
                 f.write(json.dumps({"ts": f"{datetime.now():%Y-%m-%d %H:%M}", "text": t}) + "\n")
+        waiting_resume(jobs.put, wrote=True)  # before the new message, so one reply covers both
         jobs.put("\n".join(texts))
         interrupt()
 

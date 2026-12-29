@@ -46,6 +46,7 @@ class TestParseAndLevel(unittest.TestCase):
     def test_reset_with_date_and_time(self):
         self.assertEqual(usage.parse_reset("Nov 26 at 6am", NOW), datetime(2026, 11, 26, 6, 0))
         self.assertEqual(usage.parse_reset("Dec 2 at 6:30pm", NOW), datetime(2026, 12, 2, 18, 30))
+        self.assertEqual(usage.parse_reset("Nov 26, 6am", NOW), datetime(2026, 11, 26, 6, 0))
 
     def test_reset_with_only_a_time_is_the_next_one(self):
         self.assertEqual(usage.parse_reset("4pm", NOW), datetime(2026, 11, 24, 16, 0))

@@ -18,6 +18,8 @@ The browser is on by default when Chrome is installed (Enter at the question mea
 
 Before a browser task the assistant runs `bot/browser.py open`, which starts Chrome with your usual profile only if it is closed, and `bot/browser.py close` at the end, which quits Chrome only if `open` started it. A Chrome you opened yourself stays open. The guard lets the agent run this script and not change it.
 
+It is told to work in one tab, to open another only for a different site or to compare two pages, and to close the tabs it opened when it is done, except a page you still have to finish.
+
 | System | Opens Chrome with | Closes it with |
 |---|---|---|
 | macOS | `open -a "Google Chrome" --args --profile-directory=Default` | `osascript -e 'quit app "Google Chrome"'` |

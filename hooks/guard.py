@@ -70,6 +70,7 @@ SCRIPT = re.compile(r"\.(py|sh|zsh|bash|js|mjs|rb|pl|plist)$", re.I)
 CODE_RUNNERS = re.compile(r"^(python[\d.]*|perl|ruby|node|osascript|php|swift)$")
 READ_ONLY = {"cat", "grep", "rg", "head", "tail", "wc", "ls", "diff", "stat", "file", "less", "echo", "printf",
              "cd", "pwd"}
+SED_PRINT = re.compile(r"^\d+(,\d+)?p$")  # sed -n 1,40p prints lines and can do nothing else
 GIT_READ_ONLY = {"status", "log", "diff", "show", "blame", "grep", "ls-files", "add", "commit"}
 WRAPPERS = {"nohup", "time", "command", "env", "nice", "exec", "builtin", "do", "then", "else", "if", "while",
             "until", "!", "{", "}", "xargs", "timeout", "caffeinate"}
@@ -298,13 +299,22 @@ def read_only(line, vault):
     name, args = os.path.basename(words[0]), words[1:]
     if name in READ_ONLY or (name == "git" and args[:1] and args[0] in GIT_READ_ONLY):
         return True
+    # Nothing the shell or xargs could turn into another option: with F=-i, `sed -n 1p $F file` writes the file
+    if name == "sed" and args[:1] == ["-n"] and len(args) > 2 and SED_PRINT.match(args[1]) and not any(
+            a.startswith("-") or re.search(r"[$`{*?\[]", a) for a in args[2:]) and not any(
+            os.path.basename(w) == "xargs" for w in line[:len(line) - len(words)]):
+        return True
     # The memory search is how the agent looks things up. Running it is fine, editing memory.py is not (see CONFIG).
     # Only this install's files, run by python3 with no option but -I or -B: another memory.py could be anything.
     plain = args[:]
     while plain and plain[0] in ("-I", "-B"):
         plain = plain[1:]
-    if is_python(words[0]) and len(plain) >= 2 and not any("PYTHON" in w for w in line[:len(line) - len(words)]):
+    if is_python(words[0]) and plain and not any("PYTHON" in w for w in line[:len(line) - len(words)]):
         script = os.path.realpath(expand(plain[0], vault))
+        if script == USAGE and plain[1:] in ([], ["-h"], ["--help"], ["check"]):
+            return True
+        if len(plain) < 2:
+            return False
         if (script, plain[1]) in {(MEMORY, "search"), (MEMORY, "index"), (USAGE, "limits"), (USAGE, "report"),
                                   (BROWSER, "open"), (BROWSER, "close"), (BROWSER, "status"),
                                   (BROWSER, "front")}:

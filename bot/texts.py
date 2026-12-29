@@ -40,7 +40,12 @@ EN = {
                        "Please send it again.",
     "file_missing": "I could not send the file {name}.",
     "new_conversation": "Ok, new conversation.",
-    "limit_hit": "I have reached the plan limit for now, I will be back at {when}.",
+    "limit_hit": "I have reached the plan limit, I will be back at {when}. I kept your request and will take it up "
+                 "by myself, no need to write it again.",
+    "limit_hit_day": "I have reached the plan limit, I will be back on {day} at {when}. I kept your request and will "
+                     "take it up by myself, no need to write it again.",
+    "limit_hit_soon": "I have reached the plan limit. I kept your request and will try again by myself, no need to "
+                      "write it again.",
     "done": "Done.",
     "reload_bad": "The edit to the bot had an error, so I restored the previous version.",
     "reload_ok": "I updated the bot and I am restarting with the new version.",
@@ -143,7 +148,12 @@ IT = {
                        "Mandamelo di nuovo, per favore.",
     "file_missing": "Non è stato possibile mandare il file {name}.",
     "new_conversation": "Ok, nuova conversazione.",
-    "limit_hit": "Ho raggiunto il limite per ora, torno a risponderti alle {when}.",
+    "limit_hit": "Ho raggiunto il limite del piano, torno alle {when}. La tua richiesta l'ho tenuta da parte e la "
+                 "riprendo da solo, non serve riscriverla.",
+    "limit_hit_day": "Ho raggiunto il limite del piano, torno il {day} alle {when}. La tua richiesta l'ho tenuta da "
+                     "parte e la riprendo da solo, non serve riscriverla.",
+    "limit_hit_soon": "Ho raggiunto il limite del piano. La tua richiesta l'ho tenuta da parte e ci riprovo da solo, "
+                      "non serve riscriverla.",
     "done": "Fatto.",
     "reload_bad": "La modifica al bot aveva un errore, quindi ho rimesso la versione di prima.",
     "reload_ok": "Ho aggiornato il bot e riparto con la versione nuova.",

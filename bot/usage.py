@@ -50,7 +50,7 @@ def _load(path, default):
 
 def parse_reset(s, now):
     # "Nov 6 at 9pm", "Nov 12 at 6:30am" or just "9pm" -> local datetime of the next such moment
-    m = re.search(r"(?:([A-Z][a-z]{2}) (\d{1,2})(?:,? \d{4})? at )?(\d{1,2})(?::(\d{2}))?\s*(am|pm)", s or "")
+    m = re.search(r"(?:([A-Z][a-z]{2}) (\d{1,2})(?:,? \d{4})?(?: at |, ))?(\d{1,2})(?::(\d{2}))?\s*(am|pm)", s or "")
     if not m or (m.group(1) and m.group(1) not in MONTHS):
         return None
     mon, day, h, mi, ap = m.groups()

@@ -768,10 +768,11 @@ class TestPromptPrograms(BotCase):
             self.bot.handle("print the ticket")
         self.assertIn("Printing:", self.fake_calls()[-1]["args"][1])
 
-    def test_the_plan_limit_notice_is_translated(self):
-        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "You've hit your session limit \u00b7 resets 5pm"}):
-            reply = self.bot.ask_claude("hello")[0]
-        self.assertEqual(reply, self.bot.T("limit_hit", when="5pm"))
+    def test_browser_work_stays_in_one_tab(self):
+        self.bot.BROWSER = True
+        note = self.bot.browser_note()
+        self.assertIn("Work in one tab", note)
+        self.assertIn("close every tab you opened", note)
 
     def test_browser_runs_without_the_long_lived_token(self):
         # Claude in Chrome stays off with CLAUDE_CODE_OAUTH_TOKEN (seen 2026-12-06): with the browser on the
@@ -780,6 +781,166 @@ class TestPromptPrograms(BotCase):
             self.assertEqual(self.bot.child_env().get("CLAUDE_CODE_OAUTH_TOKEN"), "t")
             bot = load_bot(self.vault, self.fake, {"BROWSER": "1"})
             self.assertNotIn("CLAUDE_CODE_OAUTH_TOKEN", bot.child_env())
+
+
+class TestUsageLimit(BotCase):
+    """What the usage limit stops is kept and taken up again after the reset."""
+    HIT = "You've hit your 5-hour limit \u00b7 resets 11pm (Europe/Rome)"
+
+    def setUp(self):
+        super().setUp()
+        self.queued = []
+
+    def hit(self, reply=HIT, **env):
+        return mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": reply, **env})
+
+    def at_hour(self, hour):
+        real = datetime.now().replace(hour=hour, minute=0)
+        fake = mock.Mock(wraps=datetime)
+        fake.now.return_value = real
+        return mock.patch.object(self.bot, "datetime", fake)
+
+    def resume(self, hour=12, wrote=False):
+        items = [dict(i, at=0) for i in self.bot.waiting_items()]
+        self.bot.waiting_write(items)
+        with self.at_hour(hour):
+            return self.bot.waiting_resume(self.queued.append, wrote=wrote)
+
+    def test_the_message_is_kept_and_the_person_is_told_when(self):
+        with self.hit():
+            self.assertTrue(self.bot.handle("write the card for Bob"))
+        self.assertEqual([i["text"] for i in self.bot.waiting_items()], ["write the card for Bob"])
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("23:00", self.sent[0][0])
+        self.assertNotIn("hit your", self.sent[0][0])
+        self.assertFalse(os.path.exists(self.bot.STATE + "/chat.jsonl"))  # it was not an answer
+
+    def test_the_weekly_limit_says_the_day_and_an_unknown_reset_no_time(self):
+        far = datetime.now() + timedelta(days=3)
+        with self.hit(f"You've hit your weekly limit \u00b7 resets {far:%b} {far.day} at 6am"):
+            self.bot.handle("hello")
+        self.assertIn(f"{far:%d/%m} at 06:00", self.sent[-1][0])
+        with self.hit("You've hit your limit \u00b7 resets soon"):
+            self.bot.handle("hello again")
+        self.assertEqual(self.sent[-1][0], self.bot.T("limit_hit_soon"))
+        self.assertEqual(len(self.bot.waiting_items()), 2)
+
+    def test_a_normal_answer_about_limits_is_not_a_notice(self):
+        for reply in ("The speed limit resets at 5pm.", "You've hit your monthly spend limit",
+                      "You've hit your credit card limit for December, so I did not book.",
+                      "You've hit your card limit \u00b7 resets 1 Jan\nShall I wait?"):
+            with self.hit(reply):
+                self.bot.handle("what is the limit?")
+            self.assertEqual(self.sent[-1][0], reply)
+        self.assertEqual(self.bot.waiting_items(), [])
+
+    def test_a_reset_just_passed_is_not_tried_at_once(self):
+        self.assertGreater(self.bot.LimitHit(datetime.now() - timedelta(minutes=20), False).at, time.time() + 200)
+
+    def test_nothing_starts_before_the_reset_even_if_the_person_writes(self):
+        self.bot.waiting_add("a", time.time() + 2 * 86400)
+        with self.at_hour(12):
+            self.assertFalse(self.bot.waiting_resume(self.queued.append, wrote=True))
+        self.assertEqual((self.queued, len(self.bot.waiting_items())), ([], 1))
+
+    def test_after_the_reset_the_messages_become_one_and_survive_a_crash(self):
+        self.bot.waiting_add("first", 0)
+        self.bot.waiting_add("second", 0, began=True)
+        self.assertTrue(self.resume())
+        self.assertEqual(len(self.queued), 1)
+        text = self.queued[0]
+        self.assertLess(text.index("first"), text.index("second"))
+        self.assertEqual(text.count("already started"), 1)
+        self.assertEqual([i["text"] for i in self.bot.pending_items()], [text])  # a restart finds it
+        self.assertEqual(self.bot.waiting_items(), [])
+        self.assertFalse(self.resume())  # once only
+
+    def test_the_introduction_does_not_choose_the_strongest_model(self):
+        self.bot.waiting_add("ciao", 0)
+        self.resume()
+        self.assertEqual(self.bot.usage_lib.pick_model(self.queued[0], {}, "auto", False, "sonnet"), "sonnet")
+
+    def test_a_second_limit_keeps_the_words_without_piling_up_introductions(self):
+        self.bot.waiting_add("the card", 0)
+        self.resume()
+        with self.hit():
+            self.bot.handle(self.queued.pop())
+        self.resume()
+        self.assertEqual(self.queued[0].count(self.bot.WAIT_HEAD), 1)
+        self.assertIn("the card", self.queued[0])
+
+    def test_at_night_it_waits_for_the_morning_unless_the_person_writes(self):
+        self.bot.waiting_add("a", 0)
+        self.assertFalse(self.resume(hour=3))
+        self.assertFalse(self.resume(hour=23))
+        self.assertTrue(self.resume(hour=3, wrote=True))
+
+    def test_a_job_is_kept_with_its_mark_and_starts_again(self):
+        with self.hit(FAKE_CLAUDE_TURNS="6"):
+            self.bot.bg_jobs[0] += 1
+            self.bot.background("[card] ! make the card")
+        item = self.bot.waiting_items()[0]
+        self.assertTrue(item["job"])
+        self.assertTrue(item["text"].startswith("[card] ! make the card"))
+        self.assertIn("read the progress note", item["text"])
+        self.assertEqual(len(self.sent), 1)
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": "The card is ready."}):
+            self.assertTrue(self.resume())
+            end = time.time() + 20
+            while self.bot.bg_jobs[0] and time.time() < end:
+                time.sleep(0.05)
+        self.assertEqual(self.queued, [])
+        self.assertEqual(self.sent[-1][0], "The card is ready.")
+        args = self.fake_calls()[-1]["args"]
+        self.assertEqual(args[args.index("--model") + 1], "opus")
+
+    def test_a_filler_job_is_dropped_in_silence(self):
+        with self.hit():
+            self.bot.bg_jobs[0] += 1
+            self.bot.background("[filler-x] tidy")
+        self.assertEqual((self.sent, self.bot.waiting_items()), ([], []))
+
+    def test_stop_drops_what_was_waiting(self):
+        self.bot.waiting_add("a", time.time() + 600)
+        self.bot.waiting_add("[k] b", time.time() + 600, job=True)
+        self.assertEqual(self.bot.waiting_clear(), 2)
+        self.assertEqual(self.bot.waiting_items(), [])
+
+    def test_a_long_wait_does_not_hold_back_a_short_one(self):
+        far = time.time() + 5 * 86400
+        self.bot.waiting_add("[k] weekly", far, job=True)
+        self.bot.waiting_add("short", 0)
+        with self.at_hour(12):
+            self.assertTrue(self.bot.waiting_resume(self.queued.append))
+        self.assertIn("short", self.queued[0])
+        self.assertEqual([i["text"] for i in self.bot.waiting_items()], ["[k] weekly"])
+
+    def test_the_same_request_is_kept_once(self):
+        self.bot.waiting_add("a", 0)
+        self.bot.waiting_add("a", 0)
+        self.assertEqual(len(self.bot.waiting_items()), 1)
+
+    def test_a_full_disk_is_said_and_does_not_stop_the_bot(self):
+        with self.hit(), mock.patch.object(self.bot, "waiting_write", side_effect=OSError("disk full")):
+            self.assertTrue(self.bot.handle("hello"))
+        self.assertEqual(self.sent[-1][0], self.bot.T("handle_error"))
+
+    def test_a_model_picked_by_hand_is_kept(self):
+        self.bot.waiting_add("/opus think about it", 0)
+        self.resume()
+        self.assertTrue(self.queued[0].startswith("/opus " + self.bot.WAIT_HEAD))
+        with self.hit():
+            self.bot.handle(self.queued.pop())
+        self.resume()
+        self.assertEqual(self.queued[0].count(self.bot.WAIT_HEAD), 1)
+        self.assertTrue(self.queued[0].startswith("/opus "))
+
+    def test_a_broken_file_is_ignored(self):
+        for bad in ("{", "[1, {\"text\": 3}]", "{\"a\": 1}"):
+            with open(self.bot.STATE + "/waiting.json", "w") as f:
+                f.write(bad)
+            self.assertEqual(self.bot.waiting_items(), [])
+            self.assertFalse(self.bot.waiting_resume(self.queued.append))
 
 
 class TestLongJobs(BotCase):
