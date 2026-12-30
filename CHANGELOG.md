@@ -9,12 +9,14 @@ Each version has a part in English and one in Italian. After an update the assis
 - In the browser the assistant works in one tab and closes the ones it opened when it is done.
 - The nightly tidy-up of a family member's assistant knows where its own files are, so it no longer loses time on folders that are closed to it.
 - Two harmless commands are no longer refused: reading part of one of the bot's own files, and asking the usage report for help.
+- If you have rules of your own (`EXTRA_RULES`), they now also decide which files the assistant may send in the chat.
 
 ### it
 - Quando si raggiunge il limite del piano, l'assistente tiene da parte quello che hai chiesto e lo riprende da solo dopo l'azzeramento. Non serve più riscriverlo. Di notte aspetta il mattino, a meno che tu non scriva prima; `stop` cancella quello che è in attesa.
 - Nel browser l'assistente lavora in una scheda sola e alla fine chiude quelle che ha aperto.
 - Il riordino notturno dell'assistente di un familiare sa dove sono i suoi file, quindi non perde più tempo su cartelle che per lui sono chiuse.
 - Due comandi innocui non vengono più rifiutati: leggere una parte di un file del bot e chiedere aiuto al resoconto dei consumi.
+- Se hai regole tue (`EXTRA_RULES`), ora decidono anche quali file l'assistente può mandare in chat.
 
 ## 0.1.14
 

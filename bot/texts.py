@@ -39,6 +39,7 @@ EN = {
     "attachment_lost": "I could not download your last attachment, even after 3 hours: Telegram does not answer. "
                        "Please send it again.",
     "file_missing": "I could not send the file {name}.",
+    "file_refused": "I did not send the file {name}: it has not passed a check of this assistant yet.",
     "new_conversation": "Ok, new conversation.",
     "limit_hit": "I have reached the plan limit, I will be back at {when}. I kept your request and will take it up "
                  "by myself, no need to write it again.",
@@ -147,6 +148,7 @@ IT = {
     "attachment_lost": "Non riesco a scaricare il tuo ultimo allegato, nemmeno dopo 3 ore: Telegram non risponde. "
                        "Mandamelo di nuovo, per favore.",
     "file_missing": "Non è stato possibile mandare il file {name}.",
+    "file_refused": "Il file {name} non è partito: non ha ancora superato un controllo di questo assistente.",
     "new_conversation": "Ok, nuova conversazione.",
     "limit_hit": "Ho raggiunto il limite del piano, torno alle {when}. La tua richiesta l'ho tenuta da parte e la "
                  "riprendo da solo, non serve riscriverla.",

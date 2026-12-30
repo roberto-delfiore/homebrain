@@ -70,6 +70,70 @@ class BotCase(unittest.TestCase):
             return []
 
 
+class TestOwnerRulesOnFiles(BotCase):
+    """EXTRA_RULES decide on the files of PHOTO: and FILE: lines too: no tool call carries them, so the guard never sees them."""
+    RULES = '''
+def decide(tool, inp, cwd, profile):
+    if tool != "SendFile":
+        return "deny", "wrong tool name"
+    path = inp["file_path"]
+    if "boom" in path:
+        raise RuntimeError("broken")
+    if "ask" in path:
+        return "send", "a question"
+    if path.endswith(".model"):
+        return "deny", f"not checked, for {profile}"
+    return None, ""
+'''
+
+    def setUp(self):
+        super().setUp()
+        self.posted = []
+        self.bot.post_file = lambda method, field, name, *a, **k: self.posted.append(name)
+        self.bot.EXTRA_RULES = os.path.join(self.tmp.name, "rules.py")
+        with open(self.bot.EXTRA_RULES, "w") as f:
+            f.write(self.RULES)
+
+    def file(self, name):
+        with open(os.path.join(self.vault, name), "w") as f:
+            f.write("x")
+        return name
+
+    def errors(self):
+        with open(self.bot.STATE + "/errors.log") as f:
+            return f.read()
+
+    def test_a_refused_file_stays_here_and_the_rest_of_the_reply_goes(self):
+        self.bot.deliver(f"Here it is\nFILE: {self.file('box.model')}\nPHOTO: {self.file('box.png')}", 1)
+        self.assertEqual(self.posted, ["box.png"])
+        said = [text for text, _ in self.sent]
+        self.assertIn("Here it is", said)
+        self.assertIn(self.bot.T("file_refused", name="box.model"), said)
+        self.assertIn("not checked, for None", self.errors())
+
+    def test_the_rules_know_which_profile_is_sending(self):
+        self.bot.PROFILE = "ana"
+        self.bot.send_file(self.file("box.model"))
+        self.assertIn("not checked, for ana", self.errors())
+
+    def test_a_link_with_another_name_is_judged_by_the_real_file(self):
+        os.symlink(os.path.join(self.vault, self.file("box.model")), os.path.join(self.vault, "box.txt"))
+        self.assertTrue(self.bot.send_file("box.txt"))
+        self.assertEqual(self.posted, [])
+
+    def test_a_question_a_broken_rule_or_a_missing_file_of_rules_keep_the_file(self):
+        self.assertTrue(self.bot.send_file(self.file("ask.txt")))
+        self.assertTrue(self.bot.send_file(self.file("boom.txt")))
+        self.bot.EXTRA_RULES += ".gone"
+        self.assertTrue(self.bot.send_file(self.file("a.txt")))
+        self.assertEqual(self.posted, [])
+
+    def test_without_rules_nothing_changes(self):
+        self.bot.EXTRA_RULES = ""
+        self.assertEqual(self.bot.send_file(self.file("box.model")), "")
+        self.assertEqual(self.posted, ["box.model"])
+
+
 class TestLoginFallback(BotCase):
     def test_failed_login_with_the_browser_retries_on_the_token_without_it(self):
         self.bot.BROWSER = True

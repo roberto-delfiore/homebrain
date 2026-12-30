@@ -372,6 +372,22 @@ class Typing:
         self.stop.set()
 
 
+def owner_refuses(path):
+    # EXTRA_RULES also decide on the files of PHOTO: and FILE: lines, which no tool call carries: they get the tool name
+    # "SendFile". There is no question to ask at this point, so any answer but "nothing to say" keeps the file here.
+    if not EXTRA_RULES:
+        return ""
+    try:
+        spec = importlib.util.spec_from_file_location("agent_guard", os.path.join(REPO, "hooks", "guard.py"))
+        guard = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(guard)
+        kind, why = guard.extra_rules(EXTRA_RULES, "SendFile", {"file_path": os.path.realpath(path)}, VAULT,
+                                      {"dir": PROFILE} if PROFILE else None)  # only its name is read
+        return (why or kind) if kind else ""
+    except Exception as e:
+        return f"the rules cannot answer: {e}"
+
+
 def send_file(path, photo=False):
     path = os.path.expanduser(path.strip().strip("`\"'"))
     if not os.path.isabs(path):
@@ -379,6 +395,10 @@ def send_file(path, photo=False):
     if not os.path.isfile(path) or os.path.getsize(path) > MAX_FILE:
         log("errors.log", f"file not found or too large: {path[-200:]}")
         return T("file_missing", name=os.path.basename(path))
+    why = owner_refuses(path)
+    if why:
+        log("errors.log", f"file kept here by the owner's rules: {path[-200:]}: {why}")
+        return T("file_refused", name=os.path.basename(path))
     if path.lower().endswith((".heic", ".heif")) and portable.macos():  # phone photos only show as jpg in chat
         jpg = f"{tempfile.gettempdir()}/photo_{uuid.uuid4().hex[:8]}.jpg"
         subprocess.run(["sips", "-s", "format", "jpeg", path, "--out", jpg], capture_output=True, timeout=120)

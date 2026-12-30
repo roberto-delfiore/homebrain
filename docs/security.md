@@ -49,13 +49,13 @@ It is a safety net against mistakes and against an agent that has been talked in
 - The Yes/No question comes in your language (`WHISPER_LANG`), with the agent's own summary of the click. Each question has its own files in `approvals/` (`<id>.pending`, `<id>.answer`, written in one go): a tap on an old question, or a second tap, never answers another question, and the buttons go away after the first tap.
 - MCP tools are judged by their name. A tool called `create_thing` that sends mail goes through.
 - The agent can read `TELEGRAM_BOT_TOKEN` from its environment, because the hook needs it to send the Yes/No buttons. With it, it could message you through the bot or read pending updates. It cannot message strangers who never wrote to your bot.
-- `PHOTO:` and `FILE:` lines can send any file your user can read, but only to your own chat.
+- `PHOTO:` and `FILE:` lines can send any file your user can read, but only to your own chat. `EXTRA_RULES` (below) can hold back the ones you choose.
 - The agent can edit `.agent/telegram/scheduled.json` (that is how reminders work), so a misled session can plant a prompt that runs later. It still goes through the same guard.
 - Your messages are passed to `claude` as a command-line argument, so other users logged in to the same Mac can see them with `ps`. On a personal Mac with one account this does not matter.
 
 `OFF_LIMITS` in `.env` lists folders that no session may name, for you and for every profile, written out, with `~` or with `$HOME`: a second copy of your notes, a folder with keys. Every file under `~/Library/LaunchAgents/` is protected from edits by chat, because a LaunchAgent runs its program at login, outside the guard.
 
-`EXTRA_RULES` in `.env` points to a Python file of your own with `decide(tool, inp, cwd, profile)`, called after the guard for every chat, profile and night run (`profile` is the profile's name, or `None` for you). It may only add a refusal (`"deny"`) or a Yes/No question (`"send"`, `"purchase"`, `"payment"`), never allow what the guard refuses; there is still one question, not two. Useful when you move from an assistant with rules of its own and nothing may become looser. The file is protected like the guard, and a missing or broken file refuses every call.
+`EXTRA_RULES` in `.env` points to a Python file of your own with `decide(tool, inp, cwd, profile)`, called after the guard for every chat, profile and night run (`profile` is the profile's name, or `None` for you). It may only add a refusal (`"deny"`) or a Yes/No question (`"send"`, `"purchase"`, `"payment"`), never allow what the guard refuses; there is still one question, not two. Useful when you move from an assistant with rules of its own and nothing may become looser. The file is protected like the guard, and a missing or broken file refuses every call. The same function decides on the files of `PHOTO:` and `FILE:` lines, with the tool name `SendFile` and the path in `file_path`: there any answer but `None` keeps the file on the computer, and the reason goes to `errors.log`.
 
 ## Automations that change the agent itself
 
