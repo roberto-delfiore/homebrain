@@ -1177,7 +1177,8 @@ class TestLongJobs(BotCase):
         with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": line, "FAKE_CLAUDE_ERROR": "1"}), \
                 mock.patch.object(self.bot.time, "sleep") as sleep:
             self.bot.handle("hello")
-        self.assertEqual([c.args[0] for c in sleep.call_args_list], [20, 90])
+        # subprocess sleeps too, a few thousandths of a second, when a process is slow to end (seen 2026-12-30 online)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list if c.args[0] >= 1], [20, 90])
         self.assertEqual(len(self.fake_calls()), 3)
         self.assertEqual([t for t, _ in self.sent], [self.bot.T("net_lost")])
 
