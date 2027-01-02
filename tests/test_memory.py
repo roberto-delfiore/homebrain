@@ -102,6 +102,17 @@ class TestContext(VaultCase):
         self.assertNotIn("an old promise", out)
         self.assertNotIn("not needed", out)
 
+    def test_with_many_commitments_the_nearest_are_shown(self):
+        days = [f"- 2026-12-{d:02d} | promise {d} | open" for d in range(1, 21)]
+        self.write(".agent/telegram/commitments.md",
+                   "\n".join(["- 2026-11-11 | late one | open (late)", *days, "- call the aunt | open"]) + "\n")
+        out = memory.context(self.state, today=date(2026, 11, 12))
+        shown = [l for l in out.splitlines() if l.startswith("- ")]
+        self.assertEqual(len(shown), memory.MAX_COMMITMENTS)
+        self.assertIn("late one", shown[0])
+        self.assertIn("promise 14 ", shown[-1])
+        self.assertIn("(7 more", out)
+
     def test_save_thread_rewrites_the_whole_file(self):
         memory.save_thread(self.state, "car service | waiting for the garage | calm")
         memory.save_thread(self.state, "holiday | choosing dates")
@@ -266,6 +277,14 @@ class TestNight(VaultCase):
         self.chat_line("hello", "hi")
         self.assertEqual(night.run(self.vault, self.fake, "sonnet"), 1)
         self.assertIn("night.md", self.log())
+
+    def test_an_error_told_by_claude_is_not_a_tidy_up(self):
+        # claude can answer with an error and exit code 0: the exchanges must stay for the next night
+        self.write(".agent/telegram/chat.jsonl", json.dumps({"t": time.time(), "ts": "x", "user": "a", "claude": "b"}) + "\n")
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_ERROR": "1", "FAKE_CLAUDE_REPLY": "Please run /login"}):
+            self.assertEqual(night.run(self.vault, self.fake, "sonnet"), 1)
+        self.assertFalse(os.path.exists(os.path.join(self.state, "night_last")))
+        self.assertIn("Please run /login", open(os.path.join(self.state, "night.log")).read())
 
     def test_night_run_also_indexes_the_vault(self):
         self.write("01_wiki/a.md", "## A\nindexedbynight")

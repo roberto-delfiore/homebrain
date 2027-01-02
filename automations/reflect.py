@@ -215,8 +215,8 @@ def run(vault, claude_bin, model, env, now=None, profile="", shared=""):
         usage.record(usage_state, "reflect", model, out, "reflect", profile)
     except (OSError, TypeError, AttributeError):
         pass
-    if p.returncode != 0:
-        note(f"error: claude exit {p.returncode}: {p.stderr.strip()[-200:]}")
+    if p.returncode != 0 or out.get("is_error"):  # an expired login is an answer too: never take it for the work done
+        note(f"error: claude exit {p.returncode}: {(out.get('result') or p.stderr or '').strip()[-200:]}")
         return 1
     text, todos, tell = parse(reply)
     if todos:

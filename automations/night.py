@@ -203,8 +203,8 @@ def run(vault, claude_bin, model, now=None, profile="", shared="", dream_days="3
         usage.record(usage_state, "night", model, out, "night", profile)
     except (OSError, TypeError, AttributeError):
         pass
-    if p.returncode != 0:
-        note(f"error: claude exit {p.returncode}: {p.stderr.strip()[-200:]}")
+    if p.returncode != 0 or out.get("is_error"):  # an expired login is an answer too: never take it for the work done
+        note(f"error: claude exit {p.returncode}: {(out.get('result') or p.stderr or '').strip()[-200:]}")
         return 1
     with open(marker, "w") as f:
         f.write(str(now))

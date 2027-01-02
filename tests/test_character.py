@@ -230,7 +230,12 @@ class TestReflect(FakeClaudeCase):
         ledger = open(os.path.join(self.state, "ledger.jsonl")).read()
         self.assertIn("ana", ledger)
 
-    def test_failed_claude_run_is_logged_and_writes_nothing(self):
+    def test_an_error_told_by_claude_is_not_a_thought(self):
+        self.chat_line("hi", "hi", SATURDAY_EVENING - 60)
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_ERROR": "1", "FAKE_CLAUDE_REPLY": "Please run /login"}):
+            self.assertEqual(self.run_at(SATURDAY_EVENING), 1)
+        self.assertFalse(os.path.exists(self.notebook))
+
         broken = os.path.join(self.tmp.name, "broken")
         with open(broken, "w") as f:
             f.write("#!/bin/sh\necho not json\nexit 3\n")

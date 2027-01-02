@@ -103,8 +103,8 @@ def run(vault, claude_bin, model, env, now=None):
         usage.record(state, "review", model, out, "review")
     except (OSError, TypeError, AttributeError):
         pass
-    if p.returncode != 0:
-        note(f"error: claude exit {p.returncode}: {p.stderr.strip()[-200:]}")
+    if p.returncode != 0 or out.get("is_error"):  # an expired login is an answer too: never take it for the work done
+        note(f"error: claude exit {p.returncode}: {(out.get('result') or p.stderr or '').strip()[-200:]}")
         return 1
     if not os.path.exists(summary_path) or os.path.getmtime(summary_path) <= before:
         note("done, but no new review_last.md: nothing sent")

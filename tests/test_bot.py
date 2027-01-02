@@ -1007,6 +1007,133 @@ class TestUsageLimit(BotCase):
             self.assertFalse(self.bot.waiting_resume(self.queued.append))
 
 
+class TestExpiredQuestion(BotCase):
+    """A job whose Yes/No question got no answer in time waits for a tap instead of being lost."""
+
+    def setUp(self):
+        super().setUp()
+        self.calls_to_telegram = []
+        self.bot.api = lambda method, **k: self.calls_to_telegram.append((method, k)) or {}
+
+    def run_job(self, task, reply="The post is ready, it waits for your yes.", expired=True):
+        # The hook runs inside claude: here the mark is left just before the bot looks for it
+        take = self.bot.take_expired
+
+        def marked(turn):
+            if expired:
+                os.makedirs(self.bot.STATE + "/approvals", exist_ok=True)
+                open(f"{self.bot.STATE}/approvals/{turn}.expired", "w").close()
+            return take(turn)
+        self.bot.bg_jobs[0] += 1
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_REPLY": reply}), mock.patch.object(self.bot, "take_expired", marked):
+            self.bot.background(task)
+
+    def button(self, n=-1):
+        return json.loads(self.sent[n][1]["reply_markup"])["inline_keyboard"][0][0]["callback_data"]
+
+    def tap(self, data):
+        before = set(threading.enumerate())
+        cb = {"id": "1", "data": data, "from": {"id": OWNER}, "message": {"message_id": 5, "text": "?"}}
+        self.bot.on_callback(cb, mock.Mock())
+        self.wait_for_threads(before)
+
+    def test_one_message_with_a_button_and_the_tap_takes_the_job_up_again(self):
+        self.run_job("[post] ! publish the post")
+        self.assertEqual(len(self.sent), 1)
+        self.assertIn("The post is ready", self.sent[0][0])
+        self.assertIn("expired", self.sent[0][0])
+        self.assertEqual(os.listdir(self.bot.STATE + "/approvals"), [])
+        self.assertEqual(len(self.fake_calls()), 1)  # nothing happens by itself
+        self.tap(self.button())
+        job = self.fake_calls()[-1]["args"]
+        self.assertIn("publish the post", job[1])
+        self.assertIn("that is not a yes", job[1])
+        self.assertIn("The post is ready", job[1])
+        self.assertIn("/jobs/post.md", job[1])
+        self.assertEqual(job[job.index("--model") + 1], "opus")  # the "!" is kept
+        self.assertFalse(os.path.isdir(self.bot.STATE + "/approvals") and os.listdir(self.bot.STATE + "/approvals"))
+        self.assertEqual(self.bot.bg_jobs[0], 0)
+
+    def test_a_job_without_a_key_finds_its_progress_note_again(self):
+        self.run_job("publish the post")
+        note = self.fake_calls()[-1]["args"][1].partition("/jobs/")[2].partition(".md")[0]
+        self.tap(self.button())
+        self.assertIn(f"/jobs/{note}.md", self.fake_calls()[-1]["args"][1])
+
+    def test_a_login_that_ends_halfway_does_not_run_the_job_again(self):
+        with mock.patch.dict(os.environ, {"FAKE_CLAUDE_ERROR": "1", "FAKE_CLAUDE_TURNS": "4",
+                                          "FAKE_CLAUDE_REPLY": "OAuth token has expired. Please run /login"}):
+            with self.assertRaises(RuntimeError):
+                self.bot.ask_claude("x", background=True, key="post")
+        self.assertEqual(len(self.fake_calls()), 1)
+
+    def test_a_second_tap_does_nothing(self):
+        self.run_job("[post] publish")
+        data = self.button()
+        self.tap(data)
+        calls = len(self.fake_calls())
+        self.tap(data)
+        self.assertEqual(len(self.fake_calls()), calls)
+        self.assertEqual(self.calls_to_telegram[-1][1]["text"], self.bot.T("retry_gone"))
+
+    def test_it_can_expire_again_without_piling_up(self):
+        self.run_job("[post] publish")
+        item = self.bot.retry_take(self.button().partition(":")[2])
+        self.run_job(item["text"], reply="Still waiting.")
+        text = self.bot.retry_items()[0]["text"]
+        self.assertEqual(text.count("An earlier run of this job stopped"), 1)
+        self.assertIn("Still waiting.", text)
+        self.assertNotIn("The post is ready", text)
+
+    def test_no_button_when_nothing_expired(self):
+        self.run_job("[post] publish", expired=False)
+        self.assertNotIn("reply_markup", self.sent[-1][1])
+        self.assertEqual(self.bot.retry_items(), [])
+
+    def test_the_button_is_old_after_a_day(self):
+        self.run_job("[post] publish")
+        items = self.bot.retry_items()
+        self.bot.retry_write([dict(i, t=time.time() - 25 * 3600) for i in items])
+        self.tap(self.button())
+        self.assertEqual(len(self.fake_calls()), 1)
+
+    def test_the_kept_job_is_in_a_file_for_a_restart(self):
+        self.run_job("[post] publish")
+        again = load_bot(self.vault, self.fake)
+        self.assertEqual(len(again.retry_items()), 1)
+
+    def test_the_same_job_started_from_the_chat_retires_the_button(self):
+        self.run_job("[post] publish")
+        data = self.button()
+        self.run_job("[post] publish, the person is back", expired=False)
+        self.tap(data)
+        self.assertEqual(len(self.fake_calls()), 2)
+
+    def test_a_silent_or_spoken_reply_still_gets_the_button(self):
+        for reply in ("SILENCE", "VOICE: it waits for your yes"):
+            with mock.patch.object(self.bot, "send_voice"):
+                self.run_job("[post] publish", reply=reply)
+            self.assertTrue(self.button().startswith("retry:"), reply)
+
+    def test_the_chat_knows_about_the_button(self):
+        self.run_job("[post] publish")
+        self.assertIn("has a button", open(self.bot.STATE + "/job_done").read())
+
+    def test_only_jobs_the_person_asked_for_are_marked(self):
+        seen = []
+        real = self.bot.subprocess.Popen
+
+        def popen(cmd, **kw):
+            if "AGENT_JOB" in (kw.get("env") or {}):  # the system voices are listed with a process too
+                seen.append(kw["env"]["AGENT_JOB"])
+            return real(cmd, **kw)
+        with mock.patch.object(self.bot.subprocess, "Popen", popen):
+            self.bot.ask_claude("hi")
+            self.bot.ask_claude("x", background=True, key="post")
+            self.bot.ask_claude("x", background=True, key="filler-a")
+        self.assertEqual(seen, ["0", "1", "0"])
+
+
 class TestLongJobs(BotCase):
     def test_long_jobs_go_to_the_background_and_only_jobs_get_the_progress_script(self):
         self.bot.handle("check me in for the flight")

@@ -374,6 +374,44 @@ class TestAskOwner(unittest.TestCase):
         with mock.patch.object(hook, "telegram_send", side_effect=fake), mock.patch.object(hook.time, "sleep", sleep):
             self.assertEqual(hook.ask_owner("send", "x", self.env, timeout=5)[0], "allow")
 
+    def job_env(self):
+        return dict(self.env, AGENT_JOB="1", AGENT_TURN="turn1")
+
+    def expire(self, env):
+        with mock.patch.object(hook, "telegram_send"), mock.patch.object(hook.time, "sleep"), \
+                mock.patch.object(hook.time, "time", iter(range(0, 99, 9)).__next__):
+            return hook.ask_owner("send", "the post", env, timeout=5)
+
+    def test_expired_question_of_a_job_leaves_a_mark_for_the_bot(self):
+        decision, reason = self.expire(self.job_env())
+        self.assertEqual(decision, "deny")
+        self.assertIn("Do not ask again", reason)
+        self.assertEqual(os.listdir(self.folder), ["turn1.expired"])
+
+    def test_expired_question_of_the_chat_leaves_no_mark(self):
+        self.assertEqual(self.expire(dict(self.env, AGENT_JOB="0", AGENT_TURN="turn1"))[0], "deny")
+        self.assertEqual(os.listdir(self.folder), [])
+
+    def test_an_answer_leaves_no_mark_and_clears_an_older_one(self):
+        for verdict in ("no", "ok"):
+            self.expire(self.job_env())
+            with mock.patch.object(hook, "telegram_send", self.answer_with(verdict)), mock.patch.object(hook.time, "sleep"):
+                hook.ask_owner("send", "the post", self.job_env(), timeout=5)
+            self.assertEqual(os.listdir(self.folder), [], verdict)
+
+    def test_an_answer_to_a_question_open_at_the_same_time_keeps_the_mark(self):
+        os.makedirs(self.folder)
+        with open(os.path.join(self.folder, "turn1.expired"), "w") as f:
+            f.write(str(hook.time.time() + 60))  # the other one expired while this one was waiting
+        with mock.patch.object(hook, "telegram_send", self.answer_with("ok")), mock.patch.object(hook.time, "sleep"):
+            self.assertEqual(hook.ask_owner("send", "x", self.job_env(), timeout=5)[0], "allow")
+        self.assertEqual(os.listdir(self.folder), ["turn1.expired"])
+
+    def test_a_question_that_was_never_delivered_leaves_no_mark(self):
+        with mock.patch.object(hook, "telegram_send", side_effect=OSError("network down")):
+            hook.ask_owner("send", "x", self.job_env(), timeout=5)
+        self.assertEqual(os.listdir(self.folder), [])
+
     def test_question_in_the_persons_language(self):
         sent = []
         env = dict(self.env, AGENT_LANGUAGE="it")

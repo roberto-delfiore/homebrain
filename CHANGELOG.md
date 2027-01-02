@@ -2,6 +2,20 @@
 
 Each version has a part in English and one in Italian. After an update the assistant tells you, in your language, what it learned from this file.
 
+## 0.1.16
+
+### en
+- If you do not answer a Yes/No question in time, a job working in the background is no longer lost. Its reply has a button: tap it when you are back, within a day, and the assistant goes on from where it stopped. It asks you again before the last step.
+- A new conversation starts with the 15 commitments nearest in time. Before, with a long list, some of the nearest could be left out.
+- When Claude answers the nightly tidy-up with an error, such as an expired login, the day's chat is kept for the next night. The notebook and the weekly review no longer take such an error for a real answer.
+- The morning message gives more weight to what you decided recently than to older notes, and gives deadlines only as they are written. This is in the prompt of new installs; an existing one keeps its own.
+
+### it
+- Se non rispondi in tempo a una domanda Sì/No, un lavoro in sfondo non va più perso. Sotto la sua risposta c'è un pulsante: toccalo quando torni, entro un giorno, e l'assistente riprende da dove si era fermato. Prima dell'ultimo passo te lo chiede di nuovo.
+- Una nuova conversazione parte con i 15 impegni più vicini nel tempo. Prima, con un elenco lungo, alcuni dei più vicini potevano restare fuori.
+- Quando Claude risponde al riordino notturno con un errore, per esempio un accesso scaduto, la chat del giorno resta da parte per la notte dopo. Anche il taccuino e la revisione settimanale non scambiano più un errore per una risposta vera.
+- Il messaggio del mattino dà più peso a quello che hai deciso di recente che alle note vecchie, e riporta le scadenze solo come sono scritte. Vale per il prompt delle nuove installazioni; chi lo ha già tiene il suo.
+
 ## 0.1.15
 
 ### en

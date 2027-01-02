@@ -82,8 +82,13 @@ def context(state, today=None):
     oldest = f"{(today or date.today()) - timedelta(days=COMMITMENT_DAYS):%Y-%m-%d}"
     open_items = [l for l in open_items if not re.match(r"- \d{4}-\d\d-\d\d", l) or l[2:12] >= oldest]
     if open_items:
+        # By date, not by place in the file: with more than MAX_COMMITMENTS the nearest ones were hidden (seen 2026-12-31).
+        # Without a date they come last.
+        open_items.sort(key=lambda l: l[2:12] if re.match(r"- \d{4}-\d\d-\d\d", l) else "9999")
+        more = len(open_items) - MAX_COMMITMENTS
         out += ("\n\nYour open commitments (promised in chat, keep them; if one is late, catch up naturally):\n"
-                + "\n".join(open_items[-MAX_COMMITMENTS:]))
+                + "\n".join(open_items[:MAX_COMMITMENTS])
+                + (f"\n({more} more, later or without a date, in .agent/telegram/commitments.md)" if more > 0 else ""))
     return out
 
 

@@ -553,6 +553,8 @@ def live_approvals():
         path = os.path.join(folder, name)
         if name == "pending.json" or (name.endswith(".answer") and time.time() - os.path.getmtime(path) > APPROVAL_TTL):
             os.remove(path)  # left by an older version, or an answer nobody read
+        elif name.endswith(".expired") and time.time() - os.path.getmtime(path) > 24 * 3600:
+            os.remove(path)  # of a job that was killed: nobody took it
         elif name.endswith(".pending"):
             if _approval_alive(path):
                 found.append((os.path.getmtime(path), name[:-len(".pending")]))
@@ -577,6 +579,15 @@ def answer_approval(aid, ok):
     except OSError:
         pass
     return True
+
+
+def take_expired(turn):
+    """True when a question of that run got no answer in time (written by the hook). The mark is removed."""
+    try:
+        os.remove(f"{STATE}/approvals/{turn}.expired")
+        return True
+    except OSError:
+        return False
 
 
 def pending_approval():
@@ -670,6 +681,7 @@ def child_env():
 
 
 LOGIN_FALLBACK = threading.local()  # .on while this thread retries a reply on the token after a failed login
+LAST_JOB = threading.local()  # .expired: a question of the job this thread just ran got no answer in time
 
 
 def on_token():
@@ -1110,6 +1122,7 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     global current
     env = child_env()
     env["AGENT_TURN"] = uuid.uuid4().hex  # bot/say.py counts its messages per reply
+    env["AGENT_JOB"] = "1" if background and not key.startswith("filler-") else "0"  # the hook marks a question that expired
     p = subprocess.Popen(cmd, cwd=CWD, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                          stdin=subprocess.DEVNULL, **portable.new_group())
     if not background:
@@ -1128,6 +1141,7 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
         else:
             with bg_lock:
                 bg_procs.pop(p.pid, None)
+            LAST_JOB.expired = take_expired(env["AGENT_TURN"])
     if getattr(p, "interrupted", False):
         raise Interrupted
     try:
@@ -1135,8 +1149,10 @@ def ask_claude(text, background=False, key="", retry=2, important=False):
     except ValueError:  # usually an expired login: keep what claude said, for errors.log
         raise RuntimeError(f"claude exit {p.returncode}: {(stderr or stdout).strip()[-300:]}")
     reply = (d.get("result") or "").strip()
-    if d.get("is_error") and "not logged in" in reply.lower():
+    if d.get("is_error") and re.search(r"not logged in|please run /login", reply, re.I):
         # Usually another claude process was renewing the shared login at that moment: wait and try once more
+        if (d.get("num_turns") or 0) > 1:  # the login ended halfway: some actions may be done, never repeat them blindly
+            raise RuntimeError("the claude login ended during a run: " + reply[:200])
         if retry:  # the gap can last a minute or two: wait 20 seconds, then 90
             wait = 20 if retry == 2 else 90
             log("errors.log", f"claude said 'Not logged in': retrying in {wait} seconds")
@@ -1261,14 +1277,15 @@ def load_extensions():
             log("errors.log", f"extension {name}: {e}")
 
 
-def deliver(reply, tok, voice_in=False, chat=False):
+def deliver(reply, tok, voice_in=False, chat=False, retry=""):
     # Reply parsing: DRAFT_TO_SEND: <draftId> <label>, VOICE: <text to read aloud>, PHOTO: <path>, FILE: <path>,
     # REACTION: <emoji>, REMINDER: <when> | <what> [| repeat], THREAD: <topic> | <waiting for> | <mood>,
     # PASS_TO:/LETTER_TO:/VOICE_TO:/PHOTO_TO: <name> | <text or path> (handoffs), plus any lines added by extensions.
     # VOICE_SET: <voice> changes the voice of the voice notes. voice_in says the message was a voice note: a short
     # answer without a VOICE: block then goes out as a voice note too (VOICE_REPLY=off turns that off).
-    # BACKGROUND: lines are cut off by the caller before this point.
-    if reply.strip() == "SILENCE":  # a scheduled task with nothing to say
+    # BACKGROUND: lines are cut off by the caller before this point. retry: id of a kept job (retry_add), its button goes
+    # under the reply, in the same message.
+    if reply.strip() == "SILENCE" and not retry:  # a scheduled task with nothing to say
         log("runs.log", f"tokens ~{tok} | silence")
         return
     notes = []
@@ -1302,7 +1319,7 @@ def deliver(reply, tok, voice_in=False, chat=False):
                 log("errors.log", f"extension line {tag} {e}")
     if reply.strip() == "SILENCE":  # "SILENCE" plus a handoff line (seen 2026-12-07): the handoff went, nothing more
         reply = ""
-        if not notes:
+        if not notes and not retry:
             log("runs.log", f"tokens ~{tok} | silence")
             return
     if notes:
@@ -1332,6 +1349,9 @@ def deliver(reply, tok, voice_in=False, chat=False):
             kb = {"inline_keyboard": [[{"text": T("button_send"), "callback_data": f"send:{draft_id}"},
                                        {"text": T("button_keep"), "callback_data": f"keep:{draft_id}"}]]}
             send(reply.strip(), reply_markup=json.dumps(kb))
+        elif retry:
+            send_retry(reply, retry)
+            retry = ""
         else:
             send_bubbles(reply.strip() or T("done"))
     for path, as_photo in [(p, True) for p in photos] + [(f, False) for f in files]:
@@ -1346,6 +1366,8 @@ def deliver(reply, tok, voice_in=False, chat=False):
         except Exception as e:
             log("errors.log", f"voice: {e}")
             send(spoken.strip())
+    if retry:  # the reply was a voice note, or has the buttons of a draft
+        send_retry("", retry)
     log("runs.log", f"tokens ~{tok} | {reply[:300].replace(chr(10), ' / ')}")
 
 
@@ -1512,6 +1534,7 @@ def background(task):
                 if not requests:
                     log("runs.log", f"background joined to the previous one: {task[:200]}")
                     return
+                retry_drop(key)  # the same work starts again from the chat: the old button must not do it twice
                 important = any(i for _, i in requests)
                 task = requests[0][0] if len(requests) == 1 else (
                     f"[{key}] The person asked these things one after the other while another job was running. Do them "
@@ -1535,9 +1558,10 @@ def background(task):
         if newer:
             log("runs.log", f"tokens ~{tok} | reply passed to the next job [{key}]")
             return
-        deliver(sent, tok)
+        retry = retry_add(key, task, important, sent) if asked and getattr(LAST_JOB, "expired", False) else ""
+        deliver(sent, tok, retry=retry)
         if asked:
-            job_reply_for_chat(sent)
+            job_reply_for_chat(sent + (RETRY_NOTE if retry else ""))
     except LimitHit as e:
         log("runs.log", f"usage limit, background job kept for later: {task[:200]}")
         try:
@@ -1659,6 +1683,73 @@ def waiting_resume(put, wrote=False):
                 bg_jobs[0] += 1
             threading.Thread(target=background, args=(i["text"],), daemon=True).start()
     return True
+
+
+# ---- jobs stopped because nobody answered a Yes/No question in time ----
+# STATE/retry.json: the job as it was asked. It starts again only when the person taps the button under its reply, and the
+# question then comes again: that tap is never a yes (seen 2026-12-28 and 2026-12-31: the person was away for a few minutes
+# and the whole job was lost).
+RETRY_LOCK = threading.Lock()
+RETRY_HOURS = 24
+RETRY_HEAD = "\n\n[An earlier run of this job stopped because the person did not answer a Yes/No question in time."
+RETRY_NOTE = ("\n[A Yes/No question of this job expired: under this reply the person has a button that takes the job up "
+              "again. Start it yourself only if they ask for it in the chat.]")
+
+
+def retry_items():
+    items = load_json(STATE + "/retry.json", [])
+    limit = time.time() - RETRY_HOURS * 3600
+    return [i for i in items if isinstance(i, dict) and isinstance(i.get("text"), str) and i.get("id")
+            and isinstance(i.get("t"), (int, float)) and i["t"] > limit] if isinstance(items, list) else []
+
+
+def retry_write(items):
+    path = STATE + "/retry.json"
+    with open(path + ".tmp", "w") as f:
+        json.dump(items, f, ensure_ascii=False)
+    os.replace(path + ".tmp", path)
+
+
+def retry_add(key, task, important, reply):
+    # Returns the id for the button. "" when it cannot be kept: the reply then goes out without one.
+    task = task.partition(RETRY_HEAD)[0]  # it expired a second time: without the old introduction
+    if not task.startswith(f"[{key}]"):  # a job without a key: the new run must find the same progress note
+        task = f"[{key}] {task}"
+    if important:
+        task = re.sub(r"^(\[[\w-]+\])", r"\1 !", task)
+    text = (task + RETRY_HEAD + " They are here now, but that is not a yes: the question must come again at the final step. "
+            "Read the progress note (another job may have used it since), check what is already done before you repeat "
+            "anything and go on from there. That run ended with this reply:\n" + reply.strip()[:JOB_NOTE_CHARS] + "]")
+    rid = uuid.uuid4().hex[:12]
+    try:
+        with RETRY_LOCK:
+            retry_write(retry_items() + [{"id": rid, "key": key, "text": text, "t": time.time()}])
+    except OSError as e:
+        log("errors.log", f"retry.json: {e}")
+        return ""
+    return rid
+
+
+def retry_take(rid):
+    # The job of that button, once: a second tap, or one after RETRY_HOURS, finds nothing
+    with RETRY_LOCK:
+        items = retry_items()
+        item = next((i for i in items if i["id"] == rid), None)
+        if item:
+            retry_write([i for i in items if i is not item])
+    return item
+
+
+def retry_drop(key):
+    with RETRY_LOCK:
+        items = retry_items()
+        if any(i.get("key") == key for i in items):
+            retry_write([i for i in items if i.get("key") != key])
+
+
+def send_retry(text, rid):
+    kb = {"inline_keyboard": [[{"text": T("button_retry"), "callback_data": f"retry:{rid}"}]]}
+    send((text.strip() + "\n\n" + T("retry_offer")).strip(), reply_markup=json.dumps(kb))
 
 
 def stop_background():
@@ -1922,6 +2013,15 @@ def on_callback(cb, jobs):
         if suffix is None:
             api_quiet("answerCallbackQuery", callback_query_id=cb["id"], text=T("approval_answered"))
             return
+    elif verdict == "retry":  # the button under a job whose question expired
+        item = retry_take(arg)
+        if not item:
+            api_quiet("answerCallbackQuery", callback_query_id=cb["id"], text=T("retry_gone"))
+            return
+        with bg_lock:
+            bg_jobs[0] += 1
+        threading.Thread(target=background, args=(item["text"],), daemon=True).start()
+        suffix = "\n\n" + T("retry_started")
     else:  # anything else, also the Update buttons of older versions: an update is never installed from a button
         return
     # Two calls, each on its own: Telegram refuses to answer a tap after some time (HTTP 400, seen 2026-12-07), the

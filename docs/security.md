@@ -28,7 +28,7 @@ The bot runs with umask 077, so the chat history (`.agent/telegram/chat.jsonl`),
 | unparsed | a shell command the hook cannot split into words, for example with unbalanced quotes | denied |
 | everything else | reading, searching, editing notes | allowed |
 
-If you do not answer a Yes/No prompt within five minutes, the answer is no. If the Telegram variables are missing, the hook answers "ask" and Claude Code falls back to its own prompt. The denied categories are not offered as a button on purpose: a Yes you tap at 2 a.m. without reading is worth little, so those things are done by you at the keyboard.
+If you do not answer a Yes/No prompt within five minutes, the answer is no. When the question came from a background job, the job stops and its reply carries a button to take it up again, for a day; that tap is not a Yes, the question comes again before the last step. If the Telegram variables are missing, the hook answers "ask" and Claude Code falls back to its own prompt. The denied categories are not offered as a button on purpose: a Yes you tap at 2 a.m. without reading is worth little, so those things are done by you at the keyboard.
 
 The bot's own code is in the config list because it decides which hook and which tools each `claude` run gets. An agent that could edit it could start itself without the guard. You can still edit it by hand: the bot notices, checks that it compiles and restarts. The approval files are in the list because the Yes/No answer is a small file on disk, and a session that could write it could approve its own request.
 

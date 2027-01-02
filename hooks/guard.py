@@ -1077,6 +1077,23 @@ def write_atomic(path, text):
     os.replace(tmp, path)
 
 
+def expired_mark(folder, env):
+    """approvals/<turn>.expired: a question of this background job ran out of time, and the bot offers a button to take
+    the job up again. None outside a job: in the chat the person just writes."""
+    turn = str(env.get("AGENT_TURN", ""))
+    return os.path.join(folder, turn + ".expired") if env.get("AGENT_JOB") == "1" and turn.isalnum() else None
+
+
+def drop_older_mark(mark, start):
+    """The person answered a question asked after the expired one: the job has its answer, nothing to offer."""
+    try:
+        with open(mark) as f:
+            if float(f.read()) <= start:
+                os.remove(mark)
+    except (OSError, TypeError, ValueError):
+        pass
+
+
 def ask_owner(category, detail, env, timeout=WAIT):
     """Send Yes/No buttons and wait for the bot to write the answer file. Anything but a clear yes is a no.
 
@@ -1088,6 +1105,7 @@ def ask_owner(category, detail, env, timeout=WAIT):
     aid = uuid.uuid4().hex[:8]
     pending = os.path.join(folder, aid + ".pending")
     answer = os.path.join(folder, aid + ".answer")
+    mark = expired_mark(folder, env)
     words = ASK_WORDS["it" if str(env.get("AGENT_LANGUAGE", "")).lower().startswith("it") else "en"]
     start = time.time()
     try:
@@ -1101,11 +1119,18 @@ def ask_owner(category, detail, env, timeout=WAIT):
             if os.path.exists(answer):
                 with open(answer) as f:
                     verdict = f.read().strip()
+                if mark and verdict in ("ok", "no"):
+                    drop_older_mark(mark, start)
                 if verdict == "ok":
                     return "allow", "approved by the owner"
                 if verdict == "no":
                     return "deny", "the owner said no"
             time.sleep(1)
+        if mark:
+            write_atomic(mark, str(time.time()))
+            return "deny", ("no answer from the owner in time. Do not ask again in this run: write in the progress note "
+                            "exactly where you are, then end with a short reply saying what is ready and what waits for "
+                            "them. They get a button to take this job up again when they are back")
         return "deny", "no answer from the owner in time"
     except Exception as exc:  # network down, bad token, full disk: never allow by accident
         return "deny", f"could not ask the owner: {exc}"
